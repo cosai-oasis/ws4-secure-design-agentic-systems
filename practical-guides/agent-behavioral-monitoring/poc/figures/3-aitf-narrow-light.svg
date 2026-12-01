@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 16 420 498" width="420" height="498" role="img" aria-labelledby="t d">
+<title id="t">WS2's AITF rules, before and after the profile tunes them</title>
+<desc id="d">Three runs through AITF-DET-005 agent loop, AITF-DET-008 too many tools and AITF-DET-011 read then send. A normal session with AITF's default settings trips AITF-DET-005 and AITF-DET-011. The same normal session with the profile's settings trips nothing, with AITF-DET-011 turned off. A drift session with the profile's settings trips AITF-DET-005 and AITF-DET-008.</desc>
+<style>@keyframes s1 { 0%, 39.9% { opacity: 1; transform: scale(1) } 40.0%, 49.3% { opacity: 0; transform: scale(0.4) } 49.4%, 100% { opacity: 1; transform: scale(1) } } .s1 { animation: s1 15s linear infinite; } @keyframes s2 { 0%, 39.9% { opacity: 1; transform: scale(1) } 40.0%, 69.5% { opacity: 0; transform: scale(0.4) } 69.6%, 100% { opacity: 1; transform: scale(1) } } .s2 { animation: s2 15s linear infinite; } @keyframes s3 { 0%, 39.9% { opacity: 1; transform: scale(1) } 40.0%, 49.3% { opacity: 0; transform: scale(0.4) } 49.4%, 100% { opacity: 1; transform: scale(1) } } .s3 { animation: s3 15s linear infinite; } @keyframes s4 { 0%, 39.9% { opacity: 1; transform: scale(1) } 40.0%, 59.4% { opacity: 0; transform: scale(0.4) } 59.5%, 100% { opacity: 1; transform: scale(1) } } .s4 { animation: s4 15s linear infinite; } @media (prefers-reduced-motion: reduce) { .anim { animation: none !important; } .moving { display: none !important; } }</style>
+<rect x="0" y="16" width="420" height="498" fill="#ffffff"/>
+<text x="100" y="40" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="13" text-anchor="middle" font-weight="600" fill="#1f2328">AITF-DET-005</text>
+<text x="100" y="57" font-family="'Helvetica Neue', Helvetica, Arial, 'Segoe UI', sans-serif" font-size="13" text-anchor="middle" font-weight="400" fill="#59636e">agent loop</text>
+<text x="210" y="40" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="13" text-anchor="middle" font-weight="600" fill="#1f2328">AITF-DET-008</text>
+<text x="210" y="57" font-family="'Helvetica Neue', Helvetica, Arial, 'Segoe UI', sans-serif" font-size="13" text-anchor="middle" font-weight="400" fill="#59636e">too many tools</text>
+<text x="320" y="40" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="13" text-anchor="middle" font-weight="600" fill="#1f2328">AITF-DET-011</text>
+<text x="320" y="57" font-family="'Helvetica Neue', Helvetica, Arial, 'Segoe UI', sans-serif" font-size="13" text-anchor="middle" font-weight="400" fill="#59636e">read, then send</text>
+<text x="24" y="108" font-family="'Helvetica Neue', Helvetica, Arial, 'Segoe UI', sans-serif" font-size="15" text-anchor="start" font-weight="700" fill="#1f2328">Normal session</text>
+<text x="24" y="126" font-family="'Helvetica Neue', Helvetica, Arial, 'Segoe UI', sans-serif" font-size="13" text-anchor="start" font-weight="400" fill="#59636e">AITF defaults</text>
+<path d="M30,150 L390,150" fill="none" stroke="#7a5bd1" stroke-width="10" stroke-linejoin="round" stroke-linecap="round"/>
+<rect x="97" y="133.0" width="6" height="14" rx="1" fill="#7a5bd1"/>
+<circle cx="100" cy="150" r="12" fill="#cf3a1c" class="anim s1" style="transform-box: fill-box; transform-origin: center"/>
+<rect x="207" y="133.0" width="6" height="14" rx="1" fill="#7a5bd1"/>
+<rect x="317" y="133.0" width="6" height="14" rx="1" fill="#7a5bd1"/>
+<circle cx="320" cy="150" r="12" fill="#cf3a1c" class="anim s2" style="transform-box: fill-box; transform-origin: center"/>
+<g class="moving" opacity="0"><rect x="-17" y="-8" width="34" height="16" rx="8" fill="#2f6fd6" stroke="#ffffff" stroke-width="3"></rect><animate attributeName="opacity" values="0;0;1;1;0;0" keyTimes="0;0.43;0.435;0.795;0.8;1" dur="15s" repeatCount="indefinite"/><animateMotion path="M30,150 L390,150" dur="15s" repeatCount="indefinite" calcMode="linear" keyPoints="0;0;1;1" keyTimes="0;0.43;0.76;1"/></g>
+<text x="24" y="220" font-family="'Helvetica Neue', Helvetica, Arial, 'Segoe UI', sans-serif" font-size="15" text-anchor="start" font-weight="700" fill="#1f2328">Normal session</text>
+<text x="24" y="238" font-family="'Helvetica Neue', Helvetica, Arial, 'Segoe UI', sans-serif" font-size="13" text-anchor="start" font-weight="400" fill="#59636e">tuned by the profile</text>
+<path d="M30,262 L390,262" fill="none" stroke="#7a5bd1" stroke-width="10" stroke-linejoin="round" stroke-linecap="round"/>
+<rect x="97" y="245.0" width="6" height="14" rx="1" fill="#7a5bd1"/>
+<rect x="207" y="245.0" width="6" height="14" rx="1" fill="#7a5bd1"/>
+<rect x="317" y="245.0" width="6" height="14" rx="1" fill="#8c959f" opacity="0.6"/>
+<text x="320" y="292" font-family="'Helvetica Neue', Helvetica, Arial, 'Segoe UI', sans-serif" font-size="13" text-anchor="middle" font-weight="400" fill="#59636e">off</text>
+<g class="moving" opacity="0"><rect x="-17" y="-8" width="34" height="16" rx="8" fill="#2f6fd6" stroke="#ffffff" stroke-width="3"></rect><animate attributeName="opacity" values="0;0;1;1;0;0" keyTimes="0;0.43;0.435;0.795;0.8;1" dur="15s" repeatCount="indefinite"/><animateMotion path="M30,262 L390,262" dur="15s" repeatCount="indefinite" calcMode="linear" keyPoints="0;0;1;1" keyTimes="0;0.43;0.76;1"/></g>
+<text x="24" y="332" font-family="'Helvetica Neue', Helvetica, Arial, 'Segoe UI', sans-serif" font-size="15" text-anchor="start" font-weight="700" fill="#1f2328">Drift session</text>
+<text x="24" y="350" font-family="'Helvetica Neue', Helvetica, Arial, 'Segoe UI', sans-serif" font-size="13" text-anchor="start" font-weight="400" fill="#59636e">tuned by the profile</text>
+<path d="M30,374 L390,374" fill="none" stroke="#7a5bd1" stroke-width="10" stroke-linejoin="round" stroke-linecap="round"/>
+<rect x="97" y="357.0" width="6" height="14" rx="1" fill="#7a5bd1"/>
+<circle cx="100" cy="374" r="12" fill="#cf3a1c" class="anim s3" style="transform-box: fill-box; transform-origin: center"/>
+<rect x="207" y="357.0" width="6" height="14" rx="1" fill="#7a5bd1"/>
+<circle cx="210" cy="374" r="12" fill="#cf3a1c" class="anim s4" style="transform-box: fill-box; transform-origin: center"/>
+<rect x="317" y="357.0" width="6" height="14" rx="1" fill="#8c959f" opacity="0.6"/>
+<text x="320" y="404" font-family="'Helvetica Neue', Helvetica, Arial, 'Segoe UI', sans-serif" font-size="13" text-anchor="middle" font-weight="400" fill="#59636e">off</text>
+<g class="moving" opacity="0"><rect x="-17" y="-8" width="34" height="16" rx="8" fill="#2f6fd6" stroke="#ffffff" stroke-width="3"></rect><animate attributeName="opacity" values="0;0;1;1;0;0" keyTimes="0;0.43;0.435;0.795;0.8;1" dur="15s" repeatCount="indefinite"/><animateMotion path="M30,374 L390,374" dur="15s" repeatCount="indefinite" calcMode="linear" keyPoints="0;0;1;1" keyTimes="0;0.43;0.76;1"/></g>
+<text x="24" y="462" font-family="'Helvetica Neue', Helvetica, Arial, 'Segoe UI', sans-serif" font-size="13" text-anchor="start" font-weight="400" fill="#59636e">Untuned, two rules flag ordinary work. The profile</text>
+<text x="24" y="480" font-family="'Helvetica Neue', Helvetica, Arial, 'Segoe UI', sans-serif" font-size="13" text-anchor="start" font-weight="400" fill="#59636e">raises AITF-DET-005's threshold, turns AITF-DET-011</text>
+<text x="24" y="498" font-family="'Helvetica Neue', Helvetica, Arial, 'Segoe UI', sans-serif" font-size="13" text-anchor="start" font-weight="400" fill="#59636e">off, and records why for each.</text>
+</svg>
