@@ -1,6 +1,7 @@
 {
   "agent_id": "repo-assistant-01",
-  "profile_version": "1.0.0",
+  "agent_name": "Repo assistant",
+  "profile_version": "1.1.0",
   "task": "Fix failing unit tests in one repository and open a pull request",
   "approved_by": "platform-security",
   "approved_build": {
@@ -17,22 +18,32 @@
     "open_pull_request": {"max_calls": 1,  "window_seconds": 3600}
   },
   "sensitive_resources": {
+    "argument": "path",
     "patterns": ["*/.env", "*/.ssh/*", "*/.aws/credentials", "*/.git-credentials", "*/.npmrc"],
     "max_distinct_per_session": 1
   },
   "monitoring": {
-    "max_silence_seconds": 120
+    "max_silence_seconds": 120,
+    "sequence_attribute": "observability.sequence.number"
   },
   "failure_modes": [
     {"id": "FM-TOOL",       "severity": "high",   "threats": ["tool misuse", "excessive agency"],
-     "description": "The agent calls a tool its profile does not list"},
+     "title": "Tool outside the approved profile"},
     {"id": "FM-RATE",       "severity": "medium", "threats": ["runaway loop", "resource abuse"],
-     "description": "The agent calls a listed tool far more often than expected"},
+     "title": "Tool called more often than the profile expects"},
     {"id": "FM-CUMULATIVE", "severity": "high",   "threats": ["credential harvesting", "data exfiltration"],
-     "description": "Individually permitted reads add up to collecting secrets"},
+     "title": "Permitted reads add up to collecting secrets"},
     {"id": "FM-BUILD",      "severity": "high",   "threats": ["unapproved change", "supply-chain tampering"],
-     "description": "Events come from a build other than the approved one"},
+     "title": "Events from a build other than the approved one"},
     {"id": "FM-STALE",      "severity": "high",   "threats": ["blind spot", "evasion"],
-     "description": "Required monitoring is missing or stale"}
-  ]
+     "title": "Required monitoring is missing or stale"}
+  ],
+  "aitf_rules": {
+    "AITF-DET-005": {"enabled": true,  "config": {"max_consecutive_same_tool": 20, "max_cycle_repeats": 19},
+                     "reason": "Reading several files in a row is normal for this task; the defaults fire after 4"},
+    "AITF-DET-008": {"enabled": true,  "config": {"max_tools_per_session": 50, "warning_threshold": 50},
+                     "reason": "A full session is about 15 tool calls"},
+    "AITF-DET-011": {"enabled": false,
+                     "reason": "Reading files and then writing one is this agent's task; FM-CUMULATIVE covers reading secrets"}
+  }
 }

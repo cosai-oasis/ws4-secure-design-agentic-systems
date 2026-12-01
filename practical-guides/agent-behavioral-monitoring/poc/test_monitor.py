@@ -1,64 +1,106 @@
-"""Run with: python -m unittest test_monitor.py"""
+"""Run with: python -m unittest test_monitor.py
 
+The AITF tests run only when AITF_WS2_DEFENDERS points to a ws2-defenders
+checkout and the AITF SDK is installed (see aitf_bridge.py).
+"""
+
+import importlib.util
 import json
+import os
 import unittest
 from pathlib import Path
 
-from monitor import Monitor, build_digest, load_events
+from monitor import build_digest, monitor
 
 HERE = Path(__file__).parent
-PROFILE = json.loads((HERE / "profile.json").read_text())
+PROFILE = HERE / "profile.json"
+SESSIONS = HERE / "sessions"
+DRIFT_END = "2026-12-01T09:15:00Z"
+WS2 = os.environ.get("AITF_WS2_DEFENDERS")
 
 
-def run(session, session_end=None):
-    return Monitor(PROFILE).run(load_events(HERE / "sessions" / session), session_end)
+def analytic_ids(findings):
+    return sorted(f["finding_info"]["analytic"]["uid"] for f in findings)
 
 
-class BaselineSession(unittest.TestCase):
-    def test_normal_session_raises_no_alert(self):
-        self.assertEqual(run("baseline.jsonl"), [])
+class ProfileChecks(unittest.TestCase):
+    def test_normal_session_raises_no_finding(self):
+        self.assertEqual(monitor(PROFILE, SESSIONS / "baseline.jsonl"), [])
 
-
-class DriftSession(unittest.TestCase):
-    def setUp(self):
-        self.alerts = run("drift.jsonl", session_end="2026-12-01T09:15:00Z")
-        self.modes = [a.failure_mode for a in self.alerts]
-
-    def test_each_failure_mode_is_detected(self):
+    def test_each_failure_mode_is_detected_in_the_drift_session(self):
+        findings = monitor(PROFILE, SESSIONS / "drift.jsonl", DRIFT_END)
         self.assertEqual(
-            sorted(self.modes),
-            ["FM-BUILD", "FM-CUMULATIVE", "FM-RATE", "FM-STALE", "FM-STALE", "FM-TOOL"],
+            analytic_ids(findings),
+            ["FM-BUILD", "FM-CUMULATIVE", "FM-RATE", "FM-STALE", "FM-STALE", "FM-STALE", "FM-TOOL"],
         )
 
-    def test_cumulative_alert_fires_on_the_second_sensitive_read(self):
-        (alert,) = [a for a in self.alerts if a.failure_mode == "FM-CUMULATIVE"]
-        self.assertEqual(alert.evidence, [4, 5])
+    def test_cumulative_finding_cites_the_two_sensitive_reads(self):
+        findings = monitor(PROFILE, SESSIONS / "drift.jsonl")
+        (finding,) = [f for f in findings if f["finding_info"]["analytic"]["uid"] == "FM-CUMULATIVE"]
+        paths = [json.loads(e["data"]["gen_ai.tool.call.arguments"])["path"] for e in finding["evidences"]]
+        self.assertEqual(paths, ["/work/repo/.env", "/home/agent/.ssh/id_ed25519"])
+        analysis = finding["anomaly_analyses"][0]
+        self.assertEqual(analysis["baselines"][0]["observations"][0]["value"], "1")
+        self.assertEqual(analysis["anomalies"][0]["observations"][0]["value"], "2")
 
-    def test_alert_carries_the_requirement_3_fields(self):
-        for alert in self.alerts:
-            self.assertEqual(alert.agent_id, "repo-assistant-01")
-            self.assertEqual(alert.profile_version, "1.0.0")
-            self.assertTrue(alert.threats and alert.reason and alert.time)
-            self.assertIn(alert.severity, {"medium", "high"})
-            self.assertTrue(alert.evidence)
 
-    def test_alert_names_the_build_it_was_observed_on(self):
-        approved = build_digest(PROFILE["approved_build"])
-        (tool_alert,) = [a for a in self.alerts if a.failure_mode == "FM-TOOL"]
-        (build_alert,) = [a for a in self.alerts if a.failure_mode == "FM-BUILD"]
-        self.assertEqual(tool_alert.observed_build, approved)
-        self.assertNotEqual(build_alert.observed_build, approved)
+class OcsfShape(unittest.TestCase):
+    def setUp(self):
+        self.findings = monitor(PROFILE, SESSIONS / "drift.jsonl", DRIFT_END)
+
+    def test_every_finding_is_an_ocsf_detection_finding(self):
+        for finding in self.findings:
+            self.assertEqual((finding["class_uid"], finding["type_uid"], finding["category_uid"]), (2004, 200401, 2))
+            self.assertEqual(finding["metadata"]["profiles"], ["ai_operation"])
+            self.assertTrue(finding["finding_info"]["uid"])
+            self.assertIn(finding["severity_id"], {3, 4})
+            self.assertTrue(finding["evidences"])
+
+    def test_agent_names_its_profile_and_the_build_it_ran_on(self):
+        approved = build_digest(json.loads(PROFILE.read_text())["approved_build"])
+        by_id = {f["finding_info"]["analytic"]["uid"]: f for f in self.findings}
+        charter = by_id["FM-TOOL"]["ai_agent"]["charter"]
+        self.assertEqual(charter["version"], "1.1.0")
+        self.assertEqual(charter["hashes"][0]["algorithm_id"], 3)
+        self.assertEqual(by_id["FM-TOOL"]["ai_agent"]["version"], approved)
+        self.assertNotEqual(by_id["FM-BUILD"]["ai_agent"]["version"], approved)
+        self.assertEqual(by_id["FM-BUILD"]["ai_agent"]["ai_model"]["name"], "example-model-2026-11")
 
 
 class BuildDigest(unittest.TestCase):
+    def setUp(self):
+        self.build = json.loads(PROFILE.read_text())["approved_build"]
+
     def test_tool_order_does_not_change_the_digest(self):
-        build = dict(PROFILE["approved_build"])
-        shuffled = dict(build, tools=list(reversed(build["tools"])))
-        self.assertEqual(build_digest(build), build_digest(shuffled))
+        shuffled = dict(self.build, tools=list(reversed(self.build["tools"])))
+        self.assertEqual(build_digest(self.build), build_digest(shuffled))
 
     def test_changing_the_model_changes_the_digest(self):
-        build = dict(PROFILE["approved_build"])
-        self.assertNotEqual(build_digest(build), build_digest(dict(build, model="other-model")))
+        self.assertNotEqual(build_digest(self.build), build_digest(dict(self.build, model="other-model")))
+
+
+@unittest.skipUnless(WS2 and importlib.util.find_spec("aitf"), "AITF_WS2_DEFENDERS not set or AITF SDK not installed")
+class AitfRules(unittest.TestCase):
+    def test_tuned_rules_stay_quiet_on_the_normal_session(self):
+        self.assertEqual(monitor(PROFILE, SESSIONS / "baseline.jsonl", aitf_path=Path(WS2)), [])
+
+    def test_tuned_rules_fire_on_the_drift_session(self):
+        findings = monitor(PROFILE, SESSIONS / "drift.jsonl", DRIFT_END, aitf_path=Path(WS2))
+        aitf = [f for f in findings if f["finding_info"]["analytic"]["uid"].startswith("AITF-")]
+        self.assertEqual(analytic_ids(aitf), ["AITF-DET-005", "AITF-DET-008"])
+        for finding in aitf:
+            self.assertEqual(finding["class_uid"], 2004)
+            self.assertTrue(finding["finding_info"]["attacks"][0]["technique"]["uid"].startswith("AML."))
+
+    def test_default_rules_fire_on_the_normal_session(self):
+        """Why the profile tunes them: untuned, two rules flag ordinary work."""
+        import aitf_bridge
+        from monitor import load_spans
+
+        profile = json.loads(PROFILE.read_text())
+        profile["aitf_rules"] = {rule: {"enabled": True} for rule in ("AITF-DET-005", "AITF-DET-008", "AITF-DET-011")}
+        findings = aitf_bridge.run(profile, "unused", load_spans(SESSIONS / "baseline.jsonl"), Path(WS2))
+        self.assertEqual(analytic_ids(findings), ["AITF-DET-005", "AITF-DET-011"])
 
 
 if __name__ == "__main__":
