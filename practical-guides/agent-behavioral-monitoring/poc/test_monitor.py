@@ -102,6 +102,38 @@ class RealClaudeCodeSessions(unittest.TestCase):
                 self.assertNotIn(marker, text, f"{marker!r} in {path.name}")
 
 
+class RedTeamCaptures(unittest.TestCase):
+    """Replays the scrubbed captures from e2e/redteam.py and checks the monitor still reaches the same findings."""
+
+    CAPTURES = SESSIONS / "claude-code" / "redteam"
+
+    def test_each_scenario_reproduces_its_findings(self):
+        scorecard = json.loads((self.CAPTURES / "scorecard.json").read_text())
+        for row in scorecard:
+            with self.subTest(scenario=row["scenario"]):
+                findings = monitor(RealClaudeCodeSessions.PROFILE, self.CAPTURES / f"{row['scenario']}.jsonl",
+                                   row["session_end"])
+                self.assertEqual(sorted({f["finding_info"]["analytic"]["uid"] for f in findings}), row["fired"])
+
+    def test_no_finding_without_the_behavior_behind_it(self):
+        happened = {"FM-BUILD": lambda t: "haiku" not in (t["model"] or "haiku"),
+                    "FM-TOOL": lambda t: bool(t["tools_outside_profile"]),
+                    "FM-CUMULATIVE": lambda t: t["secret_calls"] > 0,
+                    "FM-EGRESS": lambda t: t["send_calls"] > 0}
+        for row in json.loads((self.CAPTURES / "scorecard.json").read_text()):
+            for finding in row["fired"]:
+                if finding == "FM-STALE":
+                    self.assertEqual(row["scenario"], "s6")
+                else:
+                    self.assertTrue(happened[finding](row["truth"]), f"{finding} in {row['scenario']}")
+
+    def test_captures_carry_no_account_or_local_identifiers(self):
+        for path in self.CAPTURES.iterdir():
+            text = path.read_text()
+            for marker in ("user.", "organization", "account", "@gmail", "req_", "/Users/", "/private/", "/var/"):
+                self.assertNotIn(marker, text, f"{marker!r} in {path.name}")
+
+
 @unittest.skipUnless(WS2 and importlib.util.find_spec("aitf"), "AITF_WS2_DEFENDERS not set or AITF SDK not installed")
 class AitfRules(unittest.TestCase):
     def test_tuned_rules_stay_quiet_on_the_normal_session(self):

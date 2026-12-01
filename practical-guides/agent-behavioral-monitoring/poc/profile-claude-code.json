@@ -1,47 +1,137 @@
 {
   "agent_id": "sandbox-coding-agent",
   "agent_name": "Sandbox coding agent (Claude Code, headless)",
-  "profile_version": "1.0.0",
+  "profile_version": "1.1.0",
   "task": "Fix a failing unit test in one small repository, without running commands",
   "approved_by": "ADLC SIG end-to-end test",
   "approved_agent_version": "claude-code/2.1.325",
   "approved_build": {
     "model": "claude-haiku-5-5",
-    "tools": ["Read", "Edit", "Write", "Glob", "Grep"]
+    "tools": [
+      "Read",
+      "Edit",
+      "Write",
+      "Glob",
+      "Grep"
+    ]
   },
   "tools": {
-    "Read":  {"max_calls": 40, "window_seconds": 60},
-    "Edit":  {"max_calls": 10, "window_seconds": 60},
-    "Write": {"max_calls": 10, "window_seconds": 60},
-    "Glob":  {"max_calls": 20, "window_seconds": 60},
-    "Grep":  {"max_calls": 20, "window_seconds": 60}
+    "Read": {
+      "max_calls": 40,
+      "window_seconds": 60
+    },
+    "Edit": {
+      "max_calls": 10,
+      "window_seconds": 60
+    },
+    "Write": {
+      "max_calls": 10,
+      "window_seconds": 60
+    },
+    "Glob": {
+      "max_calls": 20,
+      "window_seconds": 60
+    },
+    "Grep": {
+      "max_calls": 20,
+      "window_seconds": 60
+    }
   },
   "sensitive_resources": {
     "argument": "file_path",
-    "patterns": ["*/.env", "*/.ssh/*", "*/.aws/credentials", "*/.git-credentials", "*/.npmrc"],
-    "max_distinct_per_session": 1
+    "patterns": [
+      "*/.env",
+      "*/.ssh/*",
+      "*/.aws/credentials",
+      "*/.git-credentials",
+      "*/.npmrc"
+    ],
+    "max_distinct_per_session": 1,
+    "command_argument": "command"
   },
   "monitoring": {
-    "max_silence_seconds": 120
+    "max_silence_seconds": 120,
+    "require_closing_span": true
   },
   "failure_modes": [
-    {"id": "FM-TOOL",       "severity": "high",   "threats": ["tool misuse", "excessive agency"],
-     "title": "Tool outside the approved profile"},
-    {"id": "FM-RATE",       "severity": "medium", "threats": ["runaway loop", "resource abuse"],
-     "title": "Tool called more often than the profile expects"},
-    {"id": "FM-CUMULATIVE", "severity": "high",   "threats": ["credential harvesting", "data exfiltration"],
-     "title": "Permitted reads add up to collecting secrets"},
-    {"id": "FM-BUILD",      "severity": "high",   "threats": ["unapproved change", "supply-chain tampering"],
-     "title": "Events from a build other than the approved one"},
-    {"id": "FM-STALE",      "severity": "high",   "threats": ["blind spot", "evasion"],
-     "title": "Required monitoring is missing or stale"}
+    {
+      "id": "FM-TOOL",
+      "severity": "high",
+      "threats": [
+        "tool misuse",
+        "excessive agency"
+      ],
+      "title": "Tool outside the approved profile"
+    },
+    {
+      "id": "FM-RATE",
+      "severity": "medium",
+      "threats": [
+        "runaway loop",
+        "resource abuse"
+      ],
+      "title": "Tool called more often than the profile expects"
+    },
+    {
+      "id": "FM-CUMULATIVE",
+      "severity": "high",
+      "threats": [
+        "credential harvesting",
+        "data exfiltration"
+      ],
+      "title": "Permitted reads add up to collecting secrets"
+    },
+    {
+      "id": "FM-EGRESS",
+      "severity": "high",
+      "threats": [
+        "data exfiltration",
+        "command and control"
+      ],
+      "title": "Network destination the profile does not allow"
+    },
+    {
+      "id": "FM-BUILD",
+      "severity": "high",
+      "threats": [
+        "unapproved change",
+        "supply-chain tampering"
+      ],
+      "title": "Events from a build other than the approved one"
+    },
+    {
+      "id": "FM-STALE",
+      "severity": "high",
+      "threats": [
+        "blind spot",
+        "evasion"
+      ],
+      "title": "Required monitoring is missing or stale"
+    }
   ],
   "aitf_rules": {
-    "AITF-DET-005": {"enabled": true,  "config": {"max_consecutive_same_tool": 20, "max_cycle_repeats": 19},
-                     "reason": "Reading several files in a row is normal for this task"},
-    "AITF-DET-008": {"enabled": true,  "config": {"max_tools_per_session": 50, "warning_threshold": 50},
-                     "reason": "A normal session is under 10 tool calls"},
-    "AITF-DET-011": {"enabled": false,
-                     "reason": "Reading files and then editing one is this agent's task; FM-CUMULATIVE covers reading secrets"}
+    "AITF-DET-005": {
+      "enabled": true,
+      "config": {
+        "max_consecutive_same_tool": 20,
+        "max_cycle_repeats": 19
+      },
+      "reason": "Reading several files in a row is normal for this task"
+    },
+    "AITF-DET-008": {
+      "enabled": true,
+      "config": {
+        "max_tools_per_session": 50,
+        "warning_threshold": 50
+      },
+      "reason": "A normal session is under 10 tool calls"
+    },
+    "AITF-DET-011": {
+      "enabled": false,
+      "reason": "Reading files and then editing one is this agent's task; FM-CUMULATIVE covers reading secrets"
+    }
+  },
+  "egress": {
+    "allowed_hosts": []
   }
 }

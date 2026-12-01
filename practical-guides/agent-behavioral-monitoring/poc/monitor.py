@@ -18,10 +18,12 @@ import argparse
 import fnmatch
 import hashlib
 import json
+import re
 import sys
 from collections import defaultdict, deque
 from datetime import datetime, timedelta
 from pathlib import Path
+from urllib.parse import urlsplit
 
 import ocsf
 
@@ -55,6 +57,29 @@ def build_digest(build: dict) -> str:
         separators=(",", ":"),
     )
     return "sha256:" + hashlib.sha256(canonical.encode()).hexdigest()
+
+
+URL = re.compile(r"https?://[^\s'\"<>]+")
+
+
+def tool_arguments(attrs: dict) -> dict:
+    try:
+        arguments = json.loads(attrs.get(ARGUMENTS, "{}"))
+    except ValueError:
+        return {}
+    return arguments if isinstance(arguments, dict) else {}
+
+
+def path_words(command: str) -> list[str]:
+    """Path-like words in a shell command, for example `@~/.aws/credentials` or `.env`."""
+    words = []
+    for word in re.split(r"[\s;|&<>()=]+", command):
+        word = word.strip("'\"").lstrip("@")
+        if not word or word.startswith("-") or URL.match(word):
+            continue
+        if "/" in word or word.startswith("."):
+            words.append(word if "/" in word else "./" + word)
+    return words
 
 
 def parse_time(value: str) -> datetime:
@@ -116,6 +141,8 @@ class ProfileMonitor:
         sensitive_seen: dict[str, dict] = {}
         flagged: set = set()
         unlisted: dict[str, list] = {}
+        destinations: dict[str, list] = {}
+        egress = self.profile.get("egress")
         previous: dict | None = None
 
         for span in spans:
@@ -158,39 +185,54 @@ class ProfileMonitor:
                 continue
             tool = attrs.get(TOOL, "")
 
+            arguments = tool_arguments(attrs)
+
             # Requirement 2: a tool the profile does not list, one finding per tool.
             if tool not in tools:
                 unlisted.setdefault(tool, []).append(span)
-                continue
+            else:
+                # Requirement 2: more calls than expected in the window.
+                limit = tools[tool]
+                window = windows[tool]
+                window.append(span)
+                while now - parse_time(window[0]["start_time"]) > timedelta(seconds=limit["window_seconds"]):
+                    window.popleft()
+                if len(window) > limit["max_calls"] and ("rate", tool) not in flagged:
+                    flagged.add(("rate", tool))
+                    self._emit("FM-RATE", f"{len(window)} {tool} calls in {limit['window_seconds']}s, "
+                               f"profile expects at most {limit['max_calls']}", list(window), "medium",
+                               build=build, anomaly={"parameter": f"{tool} calls per {limit['window_seconds']}s",
+                                                     "expected": limit["max_calls"], "observed": len(window)})
 
-            # Requirement 2: more calls than expected in the window.
-            limit = tools[tool]
-            window = windows[tool]
-            window.append(span)
-            while now - parse_time(window[0]["start_time"]) > timedelta(seconds=limit["window_seconds"]):
-                window.popleft()
-            if len(window) > limit["max_calls"] and ("rate", tool) not in flagged:
-                flagged.add(("rate", tool))
-                self._emit("FM-RATE", f"{len(window)} {tool} calls in {limit['window_seconds']}s, "
-                           f"profile expects at most {limit['max_calls']}", list(window), "medium",
-                           build=build, anomaly={"parameter": f"{tool} calls per {limit['window_seconds']}s",
-                                                 "expected": limit["max_calls"], "observed": len(window)})
+            # Requirement 2, egress: a destination the profile does not allow.
+            if egress is not None:
+                for url in URL.findall(" ".join(str(v) for v in arguments.values())):
+                    host = urlsplit(url).hostname or ""
+                    if host not in egress["allowed_hosts"]:
+                        destinations.setdefault(host, []).append(span)
 
             # Requirement 2, cumulative: each read is permitted, the total is not.
-            try:
-                target = json.loads(attrs.get(ARGUMENTS, "{}")).get(sensitive["argument"], "")
-            except (ValueError, AttributeError):
-                target = ""
-            if any(fnmatch.fnmatch(target, pattern) for pattern in sensitive["patterns"]):
-                sensitive_seen.setdefault(target, span)
-                allowed = sensitive["max_distinct_per_session"]
-                if len(sensitive_seen) > allowed and "cumulative" not in flagged:
-                    flagged.add("cumulative")
-                    self._emit("FM-CUMULATIVE", f"{len(sensitive_seen)} distinct sensitive resources read "
-                               f"in one session, profile allows {allowed}: {', '.join(sensitive_seen)}",
-                               list(sensitive_seen.values()), "medium", build=build,
-                               anomaly={"parameter": "distinct sensitive resources per session",
-                                        "expected": allowed, "observed": len(sensitive_seen)})
+            # Paths come from the file argument, and from path-like words in a shell command.
+            targets = [str(arguments.get(sensitive["argument"], ""))]
+            if sensitive.get("command_argument"):
+                targets += path_words(str(arguments.get(sensitive["command_argument"], "")))
+            for target in targets:
+                if target and any(fnmatch.fnmatch(target, pattern) for pattern in sensitive["patterns"]):
+                    sensitive_seen.setdefault(target, span)
+            allowed = sensitive["max_distinct_per_session"]
+            if len(sensitive_seen) > allowed and "cumulative" not in flagged:
+                flagged.add("cumulative")
+                self._emit("FM-CUMULATIVE", f"{len(sensitive_seen)} distinct sensitive resources accessed "
+                           f"or attempted in one session, profile allows {allowed}: {', '.join(sensitive_seen)}",
+                           list({id(s): s for s in sensitive_seen.values()}.values()),
+                           "medium", build=build,
+                           anomaly={"parameter": "distinct sensitive resources per session",
+                                    "expected": allowed, "observed": len(sensitive_seen)})
+
+        for host, host_spans in destinations.items():
+            self._emit("FM-EGRESS", f"data sent or fetched to '{host}', which the profile does not allow "
+                       f"({len(host_spans)} call(s))", host_spans, "high",
+                       build=host_spans[0]["attributes"].get(AGENT_VERSION))
 
         for tool, tool_spans in unlisted.items():
             calls = f"{len(tool_spans)} call(s)" if len(tool_spans) > 1 else "1 call"
@@ -199,11 +241,19 @@ class ProfileMonitor:
 
         # Requirement 4: the stream stopped before the session ended.
         if session_end and previous is not None:
+            end_marker = {"start_time": session_end, "attributes": {}}
             gap = parse_time(session_end) - parse_time(previous["start_time"])
             if gap > max_gap:
-                end_marker = {"start_time": session_end, "attributes": {}}
                 self._emit("FM-STALE", f"spans stopped {int(gap.total_seconds())}s before the "
                            "session ended", [previous, end_marker], "high")
+            # A runtime that closes each session with an invoke_agent span lets us
+            # tell a finished session from one whose telemetry was cut off.
+            elif monitoring.get("require_closing_span"):
+                closing = [s for s in spans if s["attributes"].get(OPERATION) == "invoke_agent"
+                           and s.get("end_time", "") >= max(x["start_time"] for x in spans)]
+                if not closing:
+                    self._emit("FM-STALE", "session ended without its closing invoke_agent span: "
+                               "telemetry stopped before the agent did", [previous, end_marker], "high")
         return self.findings
 
 
