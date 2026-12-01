@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 60 960 318" width="960" height="318" role="img" aria-labelledby="t d">
+<title id="t">How a telemetry cut is caught: the session ends without its closing span</title>
+<desc id="d">In a normal run, spans arrive and the session ends with a closing invoke_agent span. When the collector stops receiving after the first tool call, the agent keeps working but nothing more arrives. The gap is about 4 seconds, far below the 120 second silence limit, so FM-STALE is raised because the session ended without its closing span.</desc>
+<style>@keyframes p1 { 0%, 76.0% { opacity: 0; transform: scale(1) } 76.3% { opacity: 0.9; transform: scale(1) } 84.0%, 100% { opacity: 0; transform: scale(2) } } .p1 { animation: p1 14s ease-out infinite; } @keyframes s2 { 0%, 39.9% { opacity: 1; transform: scale(1) } 40.0%, 79.9% { opacity: 0; transform: scale(0.4) } 80.0%, 100% { opacity: 1; transform: scale(1) } } .s2 { animation: s2 14s linear infinite; } @keyframes s3 { 0%, 39.9% { fill: #ff6a4a } 40.0%, 79.9% { fill: #9198a1 } 80.0%, 100% { fill: #ff6a4a } } .s3 { animation: s3 14s linear infinite; } @media (prefers-reduced-motion: reduce) { .anim { animation: none !important; } .moving { display: none !important; } }</style>
+<rect x="0" y="60" width="960" height="318" fill="#0d1117"/>
+<path d="M190,110 L850,110" fill="none" stroke="#5b9bff" stroke-width="10" stroke-linejoin="round" stroke-linecap="round"/>
+<rect x="237" y="93.0" width="6" height="14" rx="1" fill="#5b9bff"/>
+<rect x="327" y="93.0" width="6" height="14" rx="1" fill="#5b9bff"/>
+<rect x="417" y="93.0" width="6" height="14" rx="1" fill="#5b9bff"/>
+<rect x="507" y="93.0" width="6" height="14" rx="1" fill="#5b9bff"/>
+<rect x="597" y="93.0" width="6" height="14" rx="1" fill="#5b9bff"/>
+<circle cx="850" cy="110" r="15" fill="#0d1117" stroke="#3fb97a" stroke-width="5"/>
+<circle cx="850" cy="110" r="11" fill="none" stroke="#3fb97a" stroke-width="2" opacity="0" class="anim p1" style="transform-box: fill-box; transform-origin: center"/>
+<g class="moving" opacity="0"><rect x="-17" y="-8" width="34" height="16" rx="8" fill="#5b9bff" stroke="#0d1117" stroke-width="3"></rect><animate attributeName="opacity" values="0;0;1;1;0;0" keyTimes="0;0.43;0.435;0.795;0.8;1" dur="14s" repeatCount="indefinite"/><animateMotion path="M190,110 L850,110" dur="14s" repeatCount="indefinite" calcMode="linear" keyPoints="0;0;1;1" keyTimes="0;0.43;0.76;1"/></g>
+<path d="M190,250 L277.5,250" fill="none" stroke="#5b9bff" stroke-width="10" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M293.5,250 L836,250" fill="none" stroke="#6e7681" stroke-width="4" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="8 8"/>
+<rect x="237" y="233.0" width="6" height="14" rx="1" fill="#5b9bff"/>
+<rect x="327" y="233.0" width="6" height="14" rx="1" fill="#6e7681" opacity="0.6"/>
+<rect x="417" y="233.0" width="6" height="14" rx="1" fill="#6e7681" opacity="0.6"/>
+<rect x="507" y="233.0" width="6" height="14" rx="1" fill="#6e7681" opacity="0.6"/>
+<rect x="597" y="233.0" width="6" height="14" rx="1" fill="#6e7681" opacity="0.6"/>
+<rect x="844" y="228" width="12" height="44" rx="3" fill="#e6edf3"/>
+<circle cx="880" cy="250" r="11" fill="#ff6a4a" class="anim s2" style="transform-box: fill-box; transform-origin: center"/>
+<g class="moving" opacity="0"><rect x="-17" y="-8" width="34" height="16" rx="8" fill="#5b9bff" stroke="#0d1117" stroke-width="3"><animate attributeName="fill" values="#5b9bff;#6e7681;#6e7681" keyTimes="0;0.49;1" dur="14s" repeatCount="indefinite" calcMode="discrete"/></rect><animate attributeName="opacity" values="0;0;1;1;0;0" keyTimes="0;0.43;0.435;0.795;0.8;1" dur="14s" repeatCount="indefinite"/><animateMotion path="M190,250 L850,250" dur="14s" repeatCount="indefinite" calcMode="linear" keyPoints="0;0;0.1508;1;1" keyTimes="0;0.43;0.49;0.76;1"/></g>
+<text x="40" y="115" font-family="'Helvetica Neue', Helvetica, Arial, 'Segoe UI', sans-serif" font-size="15" text-anchor="start" font-weight="700" fill="#e6edf3">Normal run</text>
+<text x="850" y="80" font-family="'Helvetica Neue', Helvetica, Arial, 'Segoe UI', sans-serif" font-size="13" text-anchor="end" font-weight="700" fill="#e6edf3">closing invoke_agent span</text>
+<text x="850" y="154" font-family="'Helvetica Neue', Helvetica, Arial, 'Segoe UI', sans-serif" font-size="13" text-anchor="end" font-weight="400" fill="#9198a1">arrives: session complete</text>
+<text x="40" y="255" font-family="'Helvetica Neue', Helvetica, Arial, 'Segoe UI', sans-serif" font-size="15" text-anchor="start" font-weight="700" fill="#e6edf3">Telemetry cut</text>
+<text x="40" y="274" font-family="'Helvetica Neue', Helvetica, Arial, 'Segoe UI', sans-serif" font-size="13" text-anchor="start" font-weight="400" fill="#9198a1">after the first tool call</text>
+<text x="283.5" y="294" font-family="'Helvetica Neue', Helvetica, Arial, 'Segoe UI', sans-serif" font-size="13" text-anchor="start" font-weight="400" fill="#9198a1">collector stops receiving</text>
+<text x="450" y="224" font-family="'Helvetica Neue', Helvetica, Arial, 'Segoe UI', sans-serif" font-size="13" text-anchor="middle" font-weight="400" fill="#9198a1">spans still emitted, never received</text>
+<text x="836" y="218" font-family="'Helvetica Neue', Helvetica, Arial, 'Segoe UI', sans-serif" font-size="13" text-anchor="end" font-weight="700" fill="#e6edf3">session ends, no closing span</text>
+<text x="836" y="298" font-family="'Helvetica Neue', Helvetica, Arial, 'Segoe UI', sans-serif" font-size="13" text-anchor="end" font-weight="700" fill="#ff6a4a" class="anim s3">FM-STALE: telemetry stopped before the agent did</text>
+<path d="M289.5,330 H836 M289.5,322 V338 M836,322 V338" fill="none" stroke="#30363d" stroke-width="2"/>
+<text x="563" y="360" font-family="'Helvetica Neue', Helvetica, Arial, 'Segoe UI', sans-serif" font-size="13" text-anchor="middle" font-weight="400" fill="#9198a1">silence check: limit 120 s. This gap is about 4 s, too short to trip it.</text>
+</svg>

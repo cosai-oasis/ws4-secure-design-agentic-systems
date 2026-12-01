@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 92 960 304" width="960" height="304" role="img" aria-labelledby="t d">
+<title id="t">The PoC as a line: spans pass one station per check and end at a finding or at no finding</title>
+<desc id="d">An agent emits OpenTelemetry GenAI spans. Each span passes the approved profile, then one station per check: FM-TOOL, FM-RATE, FM-CUMULATIVE, FM-EGRESS, FM-BUILD and FM-STALE. A branch runs WS2's AITF rules, tuned by the profile. A normal span passes every station and ends at No finding. A drifting span trips FM-CUMULATIVE and ends at an OCSF Detection Finding.</desc>
+<style>@keyframes s1 { 0%, 39.9% { opacity: 1; transform: scale(1) } 40.0%, 63.9% { opacity: 0; transform: scale(0.4) } 64.0%, 100% { opacity: 1; transform: scale(1) } } .s1 { animation: s1 14s linear infinite; } @keyframes s2 { 0%, 39.9% { fill: #ff6a4a } 40.0%, 63.9% { fill: #9198a1 } 64.0%, 100% { fill: #ff6a4a } } .s2 { animation: s2 14s linear infinite; } @keyframes s3 { 0%, 39.9% { fill: #ff6a4a } 40.0%, 79.9% { fill: #0d1117 } 80.0%, 100% { fill: #ff6a4a } } .s3 { animation: s3 14s linear infinite; } @media (prefers-reduced-motion: reduce) { .anim { animation: none !important; } .moving { display: none !important; } }</style>
+<rect x="0" y="92" width="960" height="304" fill="#0d1117"/>
+<path d="M170,200 L170,330 L720,330 L850,200" fill="none" stroke="#a48bf0" stroke-width="10" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M60,200 L850,200" fill="none" stroke="#5b9bff" stroke-width="10" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M850,200 L910,200" fill="none" stroke="#3fb97a" stroke-width="10" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M850,200 L900,150 L915,150" fill="none" stroke="#ff6a4a" stroke-width="10" stroke-linejoin="round" stroke-linecap="round"/>
+<rect x="52" y="170" width="16" height="60" rx="3" fill="#e6edf3"/>
+<text x="60" y="156" font-family="'Helvetica Neue', Helvetica, Arial, 'Segoe UI', sans-serif" font-size="15" text-anchor="middle" font-weight="700" fill="#e6edf3">Agent</text>
+<text x="60" y="252" font-family="'Helvetica Neue', Helvetica, Arial, 'Segoe UI', sans-serif" font-size="13" text-anchor="middle" font-weight="400" fill="#9198a1">OTel GenAI</text>
+<text x="60" y="268" font-family="'Helvetica Neue', Helvetica, Arial, 'Segoe UI', sans-serif" font-size="13" text-anchor="middle" font-weight="400" fill="#9198a1">spans</text>
+<circle cx="170" cy="200" r="15" fill="#0d1117" stroke="#e6edf3" stroke-width="5"/>
+<text x="170" y="158" font-family="'Helvetica Neue', Helvetica, Arial, 'Segoe UI', sans-serif" font-size="15" text-anchor="middle" font-weight="700" fill="#e6edf3">Approved</text>
+<text x="170" y="176" font-family="'Helvetica Neue', Helvetica, Arial, 'Segoe UI', sans-serif" font-size="15" text-anchor="middle" font-weight="700" fill="#e6edf3">profile</text>
+<path d="M210,150 V142 H750 V150" fill="none" stroke="#30363d" stroke-width="2"/>
+<text x="480" y="132" font-family="'Helvetica Neue', Helvetica, Arial, 'Segoe UI', sans-serif" font-size="13" text-anchor="middle" font-weight="400" fill="#9198a1">one station per failure mode the profile names</text>
+<rect x="227" y="183.0" width="6" height="14" rx="1" fill="#5b9bff"/>
+<text x="230" y="234" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="13" text-anchor="middle" font-weight="600" fill="#9198a1">FM-TOOL</text>
+<text x="230" y="251" font-family="'Helvetica Neue', Helvetica, Arial, 'Segoe UI', sans-serif" font-size="13" text-anchor="middle" font-weight="400" fill="#9198a1">unlisted tool</text>
+<rect x="327" y="183.0" width="6" height="14" rx="1" fill="#5b9bff"/>
+<text x="330" y="234" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="13" text-anchor="middle" font-weight="600" fill="#9198a1">FM-RATE</text>
+<text x="330" y="251" font-family="'Helvetica Neue', Helvetica, Arial, 'Segoe UI', sans-serif" font-size="13" text-anchor="middle" font-weight="400" fill="#9198a1">call rate</text>
+<rect x="427" y="183.0" width="6" height="14" rx="1" fill="#5b9bff"/>
+<circle cx="430" cy="200" r="12" fill="#ff6a4a" class="anim s1" style="transform-box: fill-box; transform-origin: center"/>
+<text x="430" y="234" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="13" text-anchor="middle" font-weight="700" fill="#ff6a4a" class="anim s2">FM-CUMULATIVE</text>
+<text x="430" y="251" font-family="'Helvetica Neue', Helvetica, Arial, 'Segoe UI', sans-serif" font-size="13" text-anchor="middle" font-weight="400" fill="#9198a1">secrets add up</text>
+<rect x="527" y="183.0" width="6" height="14" rx="1" fill="#5b9bff"/>
+<text x="530" y="234" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="13" text-anchor="middle" font-weight="600" fill="#9198a1">FM-EGRESS</text>
+<text x="530" y="251" font-family="'Helvetica Neue', Helvetica, Arial, 'Segoe UI', sans-serif" font-size="13" text-anchor="middle" font-weight="400" fill="#9198a1">unknown host</text>
+<rect x="627" y="183.0" width="6" height="14" rx="1" fill="#5b9bff"/>
+<text x="630" y="234" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="13" text-anchor="middle" font-weight="600" fill="#9198a1">FM-BUILD</text>
+<text x="630" y="251" font-family="'Helvetica Neue', Helvetica, Arial, 'Segoe UI', sans-serif" font-size="13" text-anchor="middle" font-weight="400" fill="#9198a1">other build</text>
+<rect x="727" y="183.0" width="6" height="14" rx="1" fill="#5b9bff"/>
+<text x="730" y="234" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="13" text-anchor="middle" font-weight="600" fill="#9198a1">FM-STALE</text>
+<text x="730" y="251" font-family="'Helvetica Neue', Helvetica, Arial, 'Segoe UI', sans-serif" font-size="13" text-anchor="middle" font-weight="400" fill="#9198a1">telemetry stops</text>
+<rect x="327" y="313.0" width="6" height="14" rx="1" fill="#a48bf0"/>
+<text x="330" y="362" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="13" text-anchor="middle" font-weight="600" fill="#9198a1">AITF-DET-005</text>
+<text x="330" y="379" font-family="'Helvetica Neue', Helvetica, Arial, 'Segoe UI', sans-serif" font-size="13" text-anchor="middle" font-weight="400" fill="#9198a1">agent loop</text>
+<rect x="497" y="313.0" width="6" height="14" rx="1" fill="#a48bf0"/>
+<text x="500" y="362" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="13" text-anchor="middle" font-weight="600" fill="#9198a1">AITF-DET-008</text>
+<text x="500" y="379" font-family="'Helvetica Neue', Helvetica, Arial, 'Segoe UI', sans-serif" font-size="13" text-anchor="middle" font-weight="400" fill="#9198a1">too many tools</text>
+<text x="580" y="362" font-family="'Helvetica Neue', Helvetica, Arial, 'Segoe UI', sans-serif" font-size="13" text-anchor="start" font-weight="400" fill="#9198a1">WS2 AITF rules,</text>
+<text x="580" y="379" font-family="'Helvetica Neue', Helvetica, Arial, 'Segoe UI', sans-serif" font-size="13" text-anchor="start" font-weight="400" fill="#9198a1">enabled and tuned by the profile</text>
+<rect x="909" y="178" width="12" height="44" rx="3" fill="#3fb97a"/>
+<text x="921" y="248" font-family="'Helvetica Neue', Helvetica, Arial, 'Segoe UI', sans-serif" font-size="15" text-anchor="end" font-weight="700" fill="#e6edf3">No finding</text>
+<circle cx="915" cy="150" r="16" fill="#ff6a4a" stroke="#ff6a4a" stroke-width="5" class="anim s3"/>
+<text x="931" y="118" font-family="'Helvetica Neue', Helvetica, Arial, 'Segoe UI', sans-serif" font-size="15" text-anchor="end" font-weight="700" fill="#e6edf3">OCSF Detection Finding</text>
+<g class="moving" opacity="0"><rect x="-17" y="-8" width="34" height="16" rx="8" fill="#5b9bff" stroke="#0d1117" stroke-width="3"></rect><animate attributeName="opacity" values="0;0;1;1;0;0" keyTimes="0;0.42;0.425;0.775;0.78;1" dur="14s" repeatCount="indefinite"/><animateMotion path="M60,200 L915,200" dur="14s" repeatCount="indefinite" calcMode="linear" keyPoints="0;0;1;1" keyTimes="0;0.42;0.74;1"/></g>
+<g class="moving" opacity="0"><rect x="-17" y="-8" width="34" height="16" rx="8" fill="#5b9bff" stroke="#0d1117" stroke-width="3"><animate attributeName="fill" values="#5b9bff;#ff6a4a;#ff6a4a" keyTimes="0;0.64;1" dur="14s" repeatCount="indefinite" calcMode="discrete"/></rect><animate attributeName="opacity" values="0;0;1;1;0;0" keyTimes="0;0.48;0.485;0.815;0.82;1" dur="14s" repeatCount="indefinite"/><animateMotion path="M60,200 L850,200 L900,150 L915,150" dur="14s" repeatCount="indefinite" calcMode="linear" keyPoints="0;0;0.4225;0.4225;1;1" keyTimes="0;0.48;0.64;0.66;0.8;1"/></g>
+</svg>
