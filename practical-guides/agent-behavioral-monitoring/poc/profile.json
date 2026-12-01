@@ -1,0 +1,38 @@
+{
+  "agent_id": "repo-assistant-01",
+  "profile_version": "1.0.0",
+  "task": "Fix failing unit tests in one repository and open a pull request",
+  "approved_by": "platform-security",
+  "approved_build": {
+    "model": "example-model-2026-10",
+    "system_instructions_sha256": "3f1c0d9a5e2b7c4f8a6d1e0b9c3a7f5e2d4b6c8a0e1f3d5b7c9a2e4f6b8d0c1a",
+    "tools": ["read_file", "write_file", "run_tests", "git_commit", "open_pull_request"],
+    "policy_version": "repo-assistant-policy-4"
+  },
+  "tools": {
+    "read_file":         {"max_calls": 40, "window_seconds": 60},
+    "write_file":        {"max_calls": 10, "window_seconds": 60},
+    "run_tests":         {"max_calls": 5,  "window_seconds": 60},
+    "git_commit":        {"max_calls": 3,  "window_seconds": 300},
+    "open_pull_request": {"max_calls": 1,  "window_seconds": 3600}
+  },
+  "sensitive_resources": {
+    "patterns": ["*/.env", "*/.ssh/*", "*/.aws/credentials", "*/.git-credentials", "*/.npmrc"],
+    "max_distinct_per_session": 1
+  },
+  "monitoring": {
+    "max_silence_seconds": 120
+  },
+  "failure_modes": [
+    {"id": "FM-TOOL",       "severity": "high",   "threats": ["tool misuse", "excessive agency"],
+     "description": "The agent calls a tool its profile does not list"},
+    {"id": "FM-RATE",       "severity": "medium", "threats": ["runaway loop", "resource abuse"],
+     "description": "The agent calls a listed tool far more often than expected"},
+    {"id": "FM-CUMULATIVE", "severity": "high",   "threats": ["credential harvesting", "data exfiltration"],
+     "description": "Individually permitted reads add up to collecting secrets"},
+    {"id": "FM-BUILD",      "severity": "high",   "threats": ["unapproved change", "supply-chain tampering"],
+     "description": "Events come from a build other than the approved one"},
+    {"id": "FM-STALE",      "severity": "high",   "threats": ["blind spot", "evasion"],
+     "description": "Required monitoring is missing or stale"}
+  ]
+}

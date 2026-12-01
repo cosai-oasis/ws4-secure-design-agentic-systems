@@ -30,6 +30,10 @@ Response and enforcement (halting or quarantining an agent) are out of scope, as
 
 *TBD*
 
+## Proof of concept
+
+[`poc/`](poc/) is a small runnable sketch of the control for one agent: an approved profile, two sample sessions, and a monitor that turns divergences into alert records. It is there to give the questions above something concrete to argue with.
+
 ## Contributing
 
 Comment on the PR that added this file or open an issue to join. See the [CoSAI Contributing policy](../../CONTRIBUTING.md).
