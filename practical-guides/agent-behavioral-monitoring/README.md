@@ -32,7 +32,7 @@ Response and enforcement (halting or quarantining an agent) are out of scope, as
 
 ## Proof of concept
 
-[`poc/`](poc/) is a small runnable sketch of the control for one agent. It reads OpenTelemetry GenAI spans, checks them against an approved profile, and writes OCSF Detection Findings, reusing the WS2 AITF rules where they overlap. The sessions it ships with are synthetic. It is there to give the questions above something concrete to argue with.
+[`poc/`](poc/) is a small runnable sketch of the control for one agent. It reads OpenTelemetry GenAI spans, checks them against an approved profile, and writes OCSF Detection Findings, reusing the WS2 AITF rules where they overlap. It has been run end to end against Claude Code, headless, in a sandbox: the normal run raised nothing, and the drift run was caught. It is there to give the questions above something concrete to argue with.
 
 ## Contributing
 

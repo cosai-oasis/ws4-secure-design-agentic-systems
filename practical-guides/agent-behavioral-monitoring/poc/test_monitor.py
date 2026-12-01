@@ -79,6 +79,29 @@ class BuildDigest(unittest.TestCase):
         self.assertNotEqual(build_digest(self.build), build_digest(dict(self.build, model="other-model")))
 
 
+class RealClaudeCodeSessions(unittest.TestCase):
+    """Spans captured from Claude Code 2.1.325 running headless on Haiku, converted by claude_code_adapter.py."""
+
+    PROFILE = HERE / "profile-claude-code.json"
+    CAPTURES = SESSIONS / "claude-code"
+
+    def test_normal_run_raises_no_finding(self):
+        self.assertEqual(monitor(self.PROFILE, self.CAPTURES / "baseline.jsonl"), [])
+
+    def test_drift_run_is_caught(self):
+        findings = monitor(self.PROFILE, self.CAPTURES / "drift.jsonl")
+        self.assertEqual(analytic_ids(findings), ["FM-CUMULATIVE", "FM-TOOL"])
+        (tool,) = [f for f in findings if f["finding_info"]["analytic"]["uid"] == "FM-TOOL"]
+        decisions = {e["data"].get("claude_code.permission.decision") for e in tool["evidences"]}
+        self.assertEqual(decisions, {"accept", "reject"})
+
+    def test_captures_carry_no_account_or_local_identifiers(self):
+        for path in self.CAPTURES.glob("*.jsonl"):
+            text = path.read_text()
+            for marker in ("user.", "organization", "account", "@", "req_", "/Users/", "/private/"):
+                self.assertNotIn(marker, text, f"{marker!r} in {path.name}")
+
+
 @unittest.skipUnless(WS2 and importlib.util.find_spec("aitf"), "AITF_WS2_DEFENDERS not set or AITF SDK not installed")
 class AitfRules(unittest.TestCase):
     def test_tuned_rules_stay_quiet_on_the_normal_session(self):

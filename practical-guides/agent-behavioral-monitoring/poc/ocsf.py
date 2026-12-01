@@ -112,7 +112,8 @@ def detection_finding(*, agent: dict, analytic_uid: str, analytic_name: str, ana
 def span_evidence(span: dict) -> dict:
     """The parts of an OTel span a reviewer needs, keyed by their OTel names."""
     keep = ("gen_ai.operation.name", "gen_ai.tool.name", "gen_ai.tool.call.id",
-            "gen_ai.tool.call.arguments", "gen_ai.agent.version", "observability.sequence.number")
+            "gen_ai.tool.call.arguments", "gen_ai.agent.version", "observability.sequence.number",
+            "claude_code.permission.decision")
     attributes = span.get("attributes", {})
     return {
         "span_id": span.get("span_id"),

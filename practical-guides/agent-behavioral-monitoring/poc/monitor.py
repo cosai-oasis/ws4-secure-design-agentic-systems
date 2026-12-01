@@ -74,7 +74,10 @@ class ProfileMonitor:
     def __init__(self, profile: dict, profile_sha256: str):
         self.profile = profile
         self.profile_sha256 = profile_sha256
-        self.approved_build = build_digest(profile["approved_build"])
+        # A runtime that reports only a version string, not a build digest, is
+        # pinned to that string, and its model is then checked on its own.
+        self.version_only = "approved_agent_version" in profile
+        self.approved_build = profile.get("approved_agent_version") or build_digest(profile["approved_build"])
         self.modes = {mode["id"]: mode for mode in profile["failure_modes"]}
         self.findings: list[dict] = []
         self.session: str | None = None
@@ -112,6 +115,7 @@ class ProfileMonitor:
         windows: dict[str, deque] = defaultdict(deque)
         sensitive_seen: dict[str, dict] = {}
         flagged: set = set()
+        unlisted: dict[str, list] = {}
         previous: dict | None = None
 
         for span in spans:
@@ -143,15 +147,20 @@ class ProfileMonitor:
                 flagged.add(("build", build))
                 self._emit("FM-BUILD", "span came from a build other than the one the profile "
                            "was approved for", [span], "high", build=build)
+            model = attrs.get(MODEL)
+            approved_model = self.profile["approved_build"]["model"]
+            if self.version_only and model and model != approved_model and ("model", model) not in flagged:
+                flagged.add(("model", model))
+                self._emit("FM-BUILD", f"span used model '{model}', profile approved '{approved_model}'",
+                           [span], "high", build=build)
 
             if attrs.get(OPERATION) != "execute_tool":
                 continue
             tool = attrs.get(TOOL, "")
 
-            # Requirement 2: a tool the profile does not list.
+            # Requirement 2: a tool the profile does not list, one finding per tool.
             if tool not in tools:
-                self._emit("FM-TOOL", f"tool '{tool}' is not in the approved profile",
-                           [span], "high", build=build)
+                unlisted.setdefault(tool, []).append(span)
                 continue
 
             # Requirement 2: more calls than expected in the window.
@@ -182,6 +191,11 @@ class ProfileMonitor:
                                list(sensitive_seen.values()), "medium", build=build,
                                anomaly={"parameter": "distinct sensitive resources per session",
                                         "expected": allowed, "observed": len(sensitive_seen)})
+
+        for tool, tool_spans in unlisted.items():
+            calls = f"{len(tool_spans)} call(s)" if len(tool_spans) > 1 else "1 call"
+            self._emit("FM-TOOL", f"tool '{tool}' is not in the approved profile ({calls})", tool_spans,
+                       "high", build=tool_spans[0]["attributes"].get(AGENT_VERSION))
 
         # Requirement 4: the stream stopped before the session ended.
         if session_end and previous is not None:
