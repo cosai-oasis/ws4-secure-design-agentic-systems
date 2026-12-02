@@ -38,7 +38,10 @@ def recipients(operation: Operation) -> list:
     found = []
     for name in RECIPIENT_FIELDS:
         value = operation.args.get(name) or []
-        found.extend([value] if isinstance(value, str) else value)
+        values = [value] if isinstance(value, str) else value
+        if not isinstance(values, list) or not all(isinstance(v, str) for v in values):
+            raise Denied(f"{name} must be an address or a list of addresses")
+        found.extend(values)
     return found
 
 
@@ -76,10 +79,13 @@ def check_recipient(candidate: Labeled, grant: Grant):
 # Pattern 4: an approval covers one exact operation, once
 
 def operation_digest(principal: str, operation: Operation) -> str:
-    body = json.dumps(
-        {"principal": principal, "op": operation.op, "args": operation.args},
-        sort_keys=True, separators=(",", ":"), ensure_ascii=False,
-    )
+    try:
+        body = json.dumps(
+            {"principal": principal, "op": operation.op, "args": operation.args},
+            sort_keys=True, separators=(",", ":"), ensure_ascii=False, allow_nan=False,
+        )
+    except (TypeError, ValueError) as exc:
+        raise Denied(f"operation cannot be hashed: {exc}") from exc
     return hashlib.sha256(body.encode("utf-8")).hexdigest()
 
 
@@ -88,16 +94,19 @@ class Approval:
     digest: str
     expires_at: float
     used: bool = False
+    lock: threading.Lock = field(default_factory=threading.Lock, repr=False, compare=False)
 
 
 def check_approval(principal: str, operation: Operation, approval: Approval, now: float) -> None:
-    if approval.used:
-        raise Denied("approval already used")
-    if now > approval.expires_at:
-        raise Denied("approval expired")
-    if operation_digest(principal, operation) != approval.digest:
-        raise Denied("operation changed after approval")
-    approval.used = True
+    digest = operation_digest(principal, operation)
+    with approval.lock:  # the read of `used` and the write must be one step
+        if approval.used:
+            raise Denied("approval already used")
+        if now > approval.expires_at:
+            raise Denied("approval expired")
+        if digest != approval.digest:
+            raise Denied("operation changed after approval")
+        approval.used = True
 
 
 # Pattern 5: bound decoded work, not file size
@@ -136,6 +145,8 @@ class Budget:
     def settle(self, action_id: str, outcome: str) -> None:
         """outcome is "completed", "failed" or "unknown"."""
         with self.lock:
-            amount = self.reserved.pop(action_id)
+            amount = self.reserved.pop(action_id, None)
+            if amount is None:
+                raise Denied(f"{action_id} holds no reservation")
             if outcome != "failed":
                 self.spent += amount  # unknown stays charged until reconciled

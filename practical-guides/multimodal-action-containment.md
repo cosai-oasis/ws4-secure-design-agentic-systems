@@ -151,21 +151,28 @@ When the user approves a preview, hash the operation they saw, including who the
 
 ```python
 def operation_digest(principal: str, operation: Operation) -> str:
-    body = json.dumps(
-        {"principal": principal, "op": operation.op, "args": operation.args},
-        sort_keys=True, separators=(",", ":"), ensure_ascii=False,
-    )
+    try:
+        body = json.dumps(
+            {"principal": principal, "op": operation.op, "args": operation.args},
+            sort_keys=True, separators=(",", ":"), ensure_ascii=False, allow_nan=False,
+        )
+    except (TypeError, ValueError) as exc:
+        raise Denied(f"operation cannot be hashed: {exc}") from exc
     return hashlib.sha256(body.encode("utf-8")).hexdigest()
 
 def check_approval(principal: str, operation: Operation, approval: Approval, now: float) -> None:
-    if approval.used:
-        raise Denied("approval already used")
-    if now > approval.expires_at:
-        raise Denied("approval expired")
-    if operation_digest(principal, operation) != approval.digest:
-        raise Denied("operation changed after approval")
-    approval.used = True
+    digest = operation_digest(principal, operation)
+    with approval.lock:  # the read of `used` and the write must be one step
+        if approval.used:
+            raise Denied("approval already used")
+        if now > approval.expires_at:
+            raise Denied("approval expired")
+        if digest != approval.digest:
+            raise Denied("operation changed after approval")
+        approval.used = True
 ```
+
+"Once" has to hold under concurrency. Checking `used` and setting it are one step under a lock here; with a shared store it is a compare-and-set or a conditional update, because two commits that both read `used` as false would both run. Malformed arguments are refused, not raised: a caller that treats an exception as "no policy applied" would otherwise have an open gate.
 
 Attachments go into the hash by content digest, not by file ID, or the file can be swapped behind an unchanged ID. And if the preview and the commit run in different services or languages, `json.dumps` will not produce the same bytes everywhere: use one canonical form on both sides, such as RFC 8785 JSON Canonicalization.[5]
 
@@ -214,7 +221,9 @@ class Budget:
     def settle(self, action_id: str, outcome: str) -> None:
         """outcome is "completed", "failed" or "unknown"."""
         with self.lock:
-            amount = self.reserved.pop(action_id)
+            amount = self.reserved.pop(action_id, None)
+            if amount is None:
+                raise Denied(f"{action_id} holds no reservation")
             if outcome != "failed":
                 self.spent += amount  # unknown stays charged until reconciled
 ```
@@ -311,11 +320,11 @@ python -m pytest -q
 Each test runs an allowed case and an attack against the same check. For example, `test_extra_recipient_in_any_field_is_refused` sends to Bob under a grant for Bob, then refuses the same send with a second address in `to`, `cc` or `bcc`. `test_oversized_image_is_refused_before_decode` opens a 640 x 480 image and refuses a 5000 x 5000 one. Expected output:
 
 ```text
-......                                                                   [100%]
-6 passed
+........                                                                 [100%]
+8 passed
 ```
 
-If Pillow is missing, the image test prints `skipped: Pillow not installed` and the other five still run.
+If Pillow is missing, the image test prints `skipped: Pillow not installed` and the other seven still run.
 
 ### Clean up
 

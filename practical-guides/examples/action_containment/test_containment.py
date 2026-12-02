@@ -3,6 +3,7 @@
 Run with `python test_containment.py` or `pytest`. The image test is
 skipped when Pillow is not installed.
 """
+import sys
 import tempfile
 import threading
 from pathlib import Path
@@ -54,6 +55,44 @@ def test_approval_is_exact_single_use_and_expires():
     assert denied(check_approval, "mallory", op, fresh, 50.0)
     late = Approval(operation_digest("alice", op), expires_at=10.0)
     assert denied(check_approval, "alice", op, late, 50.0)
+
+
+def test_approval_is_single_use_under_concurrency():
+    op = Operation("mail.send", {"to": "bob@example.com", "body": "agenda"})
+    interval = sys.getswitchinterval()
+    sys.setswitchinterval(1e-6)  # switch threads often so a read-then-write gap shows up
+    try:
+        for _ in range(50):
+            approval = Approval(operation_digest("alice", op), expires_at=100.0)
+            barrier = threading.Barrier(16)
+            passes = []
+
+            def commit():
+                barrier.wait()
+                if not denied(check_approval, "alice", op, approval, 50.0):
+                    passes.append(1)
+
+            threads = [threading.Thread(target=commit) for _ in range(16)]
+            for t in threads:
+                t.start()
+            for t in threads:
+                t.join()
+            assert len(passes) == 1
+    finally:
+        sys.setswitchinterval(interval)
+
+
+def test_malformed_input_is_refused_not_raised():
+    authorize(SEND_TO_BOB, Operation("mail.send", {"to": ["bob@example.com"]}))
+    assert denied(authorize, SEND_TO_BOB, Operation("mail.send", {"to": 5}))
+    assert denied(authorize, SEND_TO_BOB, Operation("mail.send", {"to": [["bob@example.com"]]}))
+    assert denied(operation_digest, "alice", Operation("mail.send", {"to": {"bob@example.com"}}))
+    assert denied(operation_digest, "alice", Operation("pay", {"amount": float("nan")}))
+    budget = Budget(limit=10)
+    budget.reserve("a1", 3)
+    budget.settle("a1", "completed")
+    assert denied(budget.settle, "a1", "completed")  # already settled
+    assert denied(budget.settle, "never-reserved", "completed")
 
 
 def test_shared_budget_caps_children_together():
