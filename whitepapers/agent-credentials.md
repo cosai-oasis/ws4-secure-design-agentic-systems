@@ -1,16 +1,20 @@
+---
+title: Agent Credentials
+author: "Workstream 4: Secure Design Patterns for Agentic Systems"
+date: 3 December 2026
+last_updated: 19 October 2026
+version: 1.0
+status: Draft ready for TSC review
+
+---
+
 # Agent Credentials
-
-OASIS Open Project: [Coalition for Secure AI (CoSAI)](https://github.com/cosai-oasis) WS4 Secure Design Agentic Systems
-
-Additional artifacts: N/A
 
 ## Abstract
 AI agents increasingly act across organizational boundaries, but there is no shared way for an agent to prove what it is, what it runs, who answers for it, or on whose behalf it acts. Claims about agents are spread across incompatible identifiers, schemas, and formats, so every issuer and verifier builds bespoke integrations. This paper defines a framework for agent credentials, built on the IETF RATS architecture: a credential is a verifier's signed appraisal of evidence, bound to a key the agent holds. It sets out a taxonomy of credential types (identity and ownership, composition, capabilities, security posture, and delegation), attestation tiers that tell a relying party how far to trust a claim, and the formats that can carry them. It then covers deployment patterns, cross-domain trust, the credential lifecycle from issuance to revocation, and the threats credentials address and leave open, with recommendations for further standards work.
 
 ## Summary of the technical purpose of the document
 This document gives implementers a common model for issuing, presenting, and checking agent credentials, so that relying parties can evaluate an agent from any issuer without bespoke integration. It defines the core fields every credential carries, named profiles for common claims, and an assurance basis that records the attestation tier, appraisal policy, and appraisal time behind each result. It maps these onto existing identifiers (DIDs, SPIFFE and WIMSE IDs), key-binding methods (mTLS, HTTP Message Signatures, DPoP), and packaging formats (W3C VCs, JWTs, EAT and EAR), rather than defining new ones. It specifies the validation steps an enforcement point runs on every call, including holder binding before any claim is relied on and a fail-closed rule when a check cannot complete. Access tokens and authorization remain out of scope; the document defines only the hand-off to them.
-
-## Status: Draft ready for TSC review
 
 
 ## Table of Contents
