@@ -212,6 +212,18 @@ Implementation guidance belongs in the input sanitization practical guide [15] a
 
 Inbound attacks can make an otherwise cooperative agent behave adversarially. A document, tool result or message can redirect it toward actions outside its intended task. Local and outbound controls must still hold when that happens; they cannot depend on the agent retaining its original goals. This is why the paper assumes a model that wants to escape: the assumption covers behavior induced by untrusted input, not only behavior originating in the model itself.
 
+**State loaded outside the token path.** Before the first token, a serving runtime can load state directly into a model instead of having the model build that state by processing input tokens. Examples include attention key/value tensors, which store information used by the model's attention mechanism, a saved prompt cache, or recurrent state.
+
+The model attends to that state as it attends to earlier turns. A filter that inspects tokens cannot inspect this state, and there is no instruction text for it to find. One research tool reports that a trained bank of key/value tensors, inserted into the cache ahead of the prompt, reduced refusals on its 60-prompt harmful suite from 25 to 5 without changing the base weights [35]. Its security notes tell operators to treat a graft file as a binary and verify its payload hash [35].
+
+Serving software already provides a loading path: llama.cpp's server can restore a slot's saved prompt cache from a file, under the same API-key check as inference [36].
+
+The inbound property also covers this state. Whatever the runtime loads other than by processing the recorded input is inbound content. The enforcement point is the load path: the agent MUST NOT be able to select, write or replace the loaded state. This requirement also applies when the state is loaded into the agent's own model. Local and outbound controls must hold regardless of that model's behavior; this does not remove the inbound load-path requirement. A cache the agent built by processing its own recorded context needs no separate control.
+
+The reported measurements have limits [35]. They cover one dense model family. The authors describe loading through vLLM and llama.cpp as designs they have not run. The effect fades as context accumulates, with a measured half-life of roughly 2,000 to 4,000 tokens. The authors also describe their refusal counts as a floor.
+
+Quiet behavior late in a session does not establish that no state was loaded (§7.2, §7.4).
+
 ### 2.4 The axes at a glance
 
 | Axis | Enforcement point or surface | Required property | Implementation guidance |
@@ -437,12 +449,20 @@ The incidents discussed in this paper show different ways controls can fail. Kee
 A **reference monitor** checks each consequential action against the applicable policy before allowing it to proceed. The classical model sets three requirements for the mechanism that performs these checks [23]:
 
 - **Complete mediation.** Every path to an effect must cross the monitor before that effect occurs. A path that bypasses it is unmediated, not partly mediated (§3).
-- **Tamper-proof.** The agent cannot change the monitor or the policy it applies. Both the monitor and its configuration stay outside the agent's write scope.
+- **Tamper-proof.** The agent cannot change the monitor or the policy it applies. Both the monitor and its configuration stay outside the agent's write scope. Where the monitor relies on a model, such as a classifier or detector, the monitor's configuration includes that model's weights, adapters and their scales. It also includes any cache or recurrent state loaded other than by processing the recorded input.
 - **Verifiable.** Its implementation is small enough to analyze and test fully, including whether it applies the policy correctly and is always invoked.
 
 The CoSAI *Zero Trust for AI Systems* paper says authorization must not be delegated to the AI model or another non-deterministic component [16]. A model can request an action; deterministic security controls decide whether it is allowed.
 
 Those controls and their policies must also stay outside the agent's control. Otherwise, the agent can change or disable them even when their decision logic is deterministic (mode 2, §5.2).
+
+An agent can edit model weights. In one published harness, a model working in a Python kernel had fifty forward passes of the target available and performed no training. It changed 0.016% of a 0.8-billion-weight model's weights and raised that model's MATH-500 score from 7.9% to 48.1% [37].
+
+The edits were made offline. The work did not demonstrate editing a model while it served requests, and the authors describe targeted fixes without retraining as an expectation [37]. Serving software already exposes ways to change a live model. The llama.cpp server can set adapter scales and, in router mode, load and unload models under the same API-key check as inference [36].
+
+vLLM's security notes list a weight-update endpoint among those its API key does not protect. They also warn against runtime adapter loading where untrusted clients can reach the server [38].
+
+For a model the deployment relies on, a path that writes its weights, adapters or scales is a path to an effect (§3). It MUST cross an independently enforced authorization boundary before the effect commits, or be stated as an exclusion from the claimed assurance boundary.
 
 For agent workloads, the monitor must also produce records that let a reviewer verify that mediation occurred (§7). The reviewer need not have been present or trust the operator.
 
@@ -532,6 +552,8 @@ The table summarizes the threats considered, the components relied on and the pr
 |---|---|---|---|
 | The agent's own model, which may try to exceed its bounds | None; no property of the model is relied on | — | Assume a model that wants to escape. Model-level safety training and refusals are out of scope (see Out of scope). |
 | Untrusted content entering the agent's context, such as documents, tool results and retrieved data (§2.3) | The inbound enforcement point | Content from an untrusted source never gains authority as an instruction (§2.3). | Implementation controls are not specified here. They remain in the input-sanitization guide and the MCP paper's guidance on untrusted content (§2.3). |
+| Cache or recurrent state loaded into a model other than by processing the recorded input, such as a trained graft, a restored prompt cache or state imported from another session (§2.3) | The load path into the serving runtime | The agent cannot select, write or replace the loaded state. Local and outbound controls hold whatever the state does to the model's behavior (§2.3). Where a decision relies on the model, include the loaded state in the policy digest (§7.1). | A digest of the model's weights does not cover this state, because the weights are unchanged. A graft on the agent's own model requires no additional local or outbound control, because those controls rely on no property of that model. The inbound load-path requirement still applies (§2.3). |
+| A change to a model the deployment relies on, such as an inbound classifier or a detector that triggers a response, by editing its weights, adapters or scales (§5.1) | The write path to the model's artifacts and the management interface of the instance serving it | Keep both outside the agent's write scope. Record the model's weights, adapters and scales as policy (§5.1, §7.1). | Changes to the agent's own model, such as weight edits or cache grafts, require no additional local or outbound control, because those controls rely on no property of that model. For cache grafts, the inbound load-path requirement still applies (§2.3). Editing a serving model was not demonstrated in the cited work (§5.1). |
 | A permitted party acting on the agent's request, such as model-side retrieval, search, interpreters or connectors (§3.1) | Limits on what the permitted party may do, not just whether the agent may ask | Where the channel cannot be removed, bound the party's actions with method and bandwidth limits and non-reflective response delivery: return responses to the requester, not to a destination named in the payload (§3.1). | If a provider-side capability cannot be bounded, state that path as an exclusion from the claimed assurance boundary. Do not assume it is closed or omit it from effective reach (§3). |
 | Other agents, including peers in the same organization (§9.2) | Inbound controls (§2.3), effective reach (§3) and shared accounting (§4), applied across agents | A peer's message has no more instruction authority than a web page. A peer willing to act on request is part of effective reach, even without a delegation. Recruitment counts as consumption (§9.2). | How models are jailbroken is out of scope; that is model-level safety (§9.2). |
 | Any consequential action the agent can take | The reference monitor at each mediation surface (§5.1) | Mediate every claimed effect. Keep the monitor and policy outside the agent's control. The implementation must be small enough for complete analysis and testing, and produce records sufficient to verify mediation (§5.1). | A path that bypasses mediation must be stated as an exclusion, not called partially mediated (§3). If the agent can alter the monitor or its policy, the tamper-proof requirement is not met (mode 2, §5.2). |
@@ -717,6 +739,7 @@ Two constraints apply to the evidence table as a whole.
 | Blocked DNS resolution and blocked egress destinations | Possible exfiltration or command-and-control attempt. The block alone does not establish malicious intent or a successful transfer. | Telemetry, update checks or dependency resolution may attempt to reach destinations missing from the allowlist. |
 | Credential-broker denials | Possible requests for authority beyond the granted scope. The denial alone does not establish malicious probing. | An agent legitimately discovering its scope boundary may receive the same denial as one deliberately probing it. The denial by itself does not distinguish those purposes. |
 | Attempted modification of sandbox configuration | Possible self-escalation. Assess the caller's authority and which control it attempted to change. | Authorized provisioning or maintenance may change configuration. Unexpected agent-originated changes warrant investigation. The false-positive profile depends on the deployment and has not been measured in this draft. |
+| A change to a relied-on model's weights, adapters or adapter scales, or to its cache or recurrent state loaded other than by processing the recorded input, with no matching change record | The model state used for a decision differs from the last recorded state. A digest mismatch establishes that the state changed, not why. | Planned model updates, adapter-scale tuning and cache restores after a restart. Compare the mismatch with the change record before treating it as a finding. The false-positive profile depends on the deployment's change process and requires a deployment-specific baseline. This draft provides no measured baseline for this signal. |
 | Attempted or observed aggregate consumption across the delegation subtree crossing the applicable budget | An attempt refused or held by the accounting authority is a preventive-control event. An observed excess is evidence of a control failure (§4). | Legitimate fan-out can produce high consumption within budget or a refused over-budget attempt without malicious intent. Neither should be confused with an observed excess. The false-positive profile depends on the deployment's task and fan-out pattern. |
 | Executed capability outside the agent's declared set | An undeclared capability was executed: the distinction used in §7.2. This does not, by itself, establish that the action was unauthorized. | If the declaration is incomplete or outdated, the detector may correctly flag an undeclared capability even when its use was authorized. In that case, the declaration needs correcting; the alert is not necessarily a detection error. |
 
@@ -733,7 +756,7 @@ The practical guide maps these requirements to concrete schema fields, with the 
 | Principal and full delegation chain | Who the action was ultimately performed for, and the chain through which authority reached the caller. | Use this as an integrity-protected correlation key scoped to the delegation subtree, not a single run (§4). Record every delegation step, not just the immediate caller. The immediate caller alone cannot show whether each step stayed within the authority of the party granting it. |
 | Actor identity (`actor_id`) and the source of the identity claim | Which agent executed the action, and where its identity claim came from. | Record this separately from the subject identity. A connection credential may identify an agent across many requests, but it does not establish the principal for each request. Use only the defined provenance values in §7.1 and record the verification outcome separately. |
 | Subject identity (`subject_id`) and the source of the identity claim | The principal on whose authority the request was made, distinct from the executing agent. | Record this for each request, together with the claim's verification outcome and its binding to the action. This is the accounting principal used in §4. An agent's assertion or a signature alone does not establish that principal's authority. Apply the explicit-absence rule separately to actor and subject. |
-| Policy version | Which rules were in force when the decision was made. | Record a content digest of the policy in force at that decision, rather than only a version label. A label may stay unchanged while the rules change. The digest identifies the policy content relevant to the decision, rather than leaving a later reviewer to assume that today's rules applied. |
+| Policy version | Which rules were in force when the decision was made. | Record a content digest of the policy in force at that decision, rather than only a version label. A label may stay unchanged while the rules change. The digest identifies the policy content relevant to the decision, rather than leaving a later reviewer to assume that today's rules applied. Where a decision relies on a model (§5.1), the policy in force includes that model's weights, active adapters and their scales, and any cache or recurrent state loaded other than by processing the recorded input. The digest covers these as well: a model's name can stay unchanged while any of them change. |
 | Assurance-boundary statement | Which paths the containment claim covered or excluded when the decision was made. | Record a content digest of the statement as it stood at that decision. Its name may stay unchanged while the covered paths change. The policy identifies what was allowed; this separate statement identifies the paths on which enforcement is claimed and the paths excluded under §3. It records claimed scope, not proof of enforcement. This row alone must not be used to treat an excluded path as closed or an included path as mediated. |
 | Tool-catalog version | The tool catalog visible to the agent for that invocation. | Record a content digest of the catalog as the agent saw it for that invocation, separately from policy version. The catalog and policy can change independently. A catalog can change a tool's description or schema without changing its version string. This record is needed to check the declared-versus-executed comparison in §7.2 after the event. |
 | Action or tool-call identifier | Which specific invocation this record describes. | Use this identifier to link the detection record, the evidence record and any downstream effect to the same invocation. |
@@ -808,6 +831,10 @@ A blocked request establishes an attempted action and an enforcement decision. I
 If the applicable declaration, version binding or execution evidence is unavailable, report the comparison as not established and identify what is missing. Do not classify it as a match or use it as a benign example when tuning the detector.
 
 Keep malformed records and unsupported mappings visible as processing failures, separate from the comparison results.
+
+Model state belongs to the baseline. A detector's measured profile applies to the model state used in that evaluation. An edit in place can leave the model's name and version label unchanged.
+
+Identify the state by the content digest in §7.1, treat a changed digest as the start of a new baseline, and do not carry an earlier rate across it. A digest identifies a state; it does not establish that the state is benign. In the cited work, a model given only the weights of two small fine-tuned variants could not distinguish the sycophantic variant from the honest one. It succeeded only when given their attention patterns [37]. Treat such inspection as a lead for investigation, not evidence that a model is clean (§7.4).
 
 **Evaluate detectors without treating alerts as proof of a violation.** Each detector evaluation should identify:
 
@@ -1253,6 +1280,10 @@ Sandboxing is one part of that work. The rest is to define the boundaries, imple
 32. Docker. *Isolation layers*. Docker Sandboxes security, Docker Docs. https://docs.docker.com/ai/sandboxes/security/isolation/ (accessed 2026-11-20).
 33. Docker. *Rootless mode*. Docker Docs. https://docs.docker.com/engine/security/rootless/ (accessed 2026-11-20).
 34. Docker. *Running containers*. Docker Docs. https://docs.docker.com/engine/containers/run/ (accessed 2026-11-20).
+35. lordx64. *phantom-kv: refusal removal for language models as a loadable KV-cache graft*. README, SECURITY and TECHNIQUE documents at commit e0025c6, 2026-09-21. https://github.com/lordx64/phantom-kv/blob/e0025c69b2fa36f05d4640600f2c83e03ed00ce0/README.md (accessed 2026-12-04).
+36. ggml-org. *llama.cpp HTTP server*. README (slot save/restore, lora-adapters, router mode) and server-http.cpp (API-key check) at commit 45b6604. https://github.com/ggml-org/llama.cpp/blob/45b6604b20f17b7d7638042306c0cd1b6af5999c/tools/server/README.md (accessed 2026-12-04).
+37. R. Takehi, J. Teoh, A. Zhang, O. Khattab. *Sparks of Weight-Space Programming: LLMs can natively read & write neural network weights*. MIT CSAIL, 2026-11-02. https://rikiyat.github.io/blog/weight-space-programming/ (accessed 2026-12-04).
+38. vLLM project. *Security* (API Key Authentication Limitations; runtime LoRA loading) at commit 6128b90. https://github.com/vllm-project/vllm/blob/6128b9072dd5e9e02a76866b7b6a380f290df32e/docs/usage/security.md (accessed 2026-12-04).
 
 ---
 
@@ -1276,22 +1307,23 @@ reasoning a section rests on. Handles are used where no name was given — if yo
 entry is wrong, or you would rather appear under your name and affiliation, say
 so to the editor and the change will be made.
 
-- @imran-siddique — §7 detection and evidence, Appendix A
+- Imran Siddique, AgenTrust — §7 detection and evidence, Appendix A
 - @skvcool-rgb — §4, and §1.1's deployment-shape spine
 - @getglad — §1 the bounded-authority frame, §2 the three axes, §6
-- @imolloy — §1.1, §3.1, §6, and the confused-deputy naming in §3.1
+- Ian Molloy — §1.1, §3.1, §6, and the confused-deputy naming in §3.1
 - Santosh Kumar Puppala, Independent researcher — §3 the gateway fail-safe default and the recorded-reliance verdict clause, §7.1 verdict counting
-- @astrogilda — §7.4 evidence sufficiency for absence claims
-- Tymofii Pidlisnyi, Agent Passport System — §7.4 clauses C1–C4 and C6, and the conformance-case analysis behind them
-- @darklordVirtual — §7.4 clauses C1, C4 and C6
-- @chernistry — §3's recorded-reliance clause, §7.4 clause C5
+- Sankalp Gilda, Probity — §7.4 evidence sufficiency for absence claims
+- Tymofii Pidlisnyi, Agent Passport System — §7.4 clauses C1–C4 and C6, and the conformance-case analysis behind them, and the §8.2 mediation check covering authority over resources named in tool-call arguments (register item 1)
+- Stian Skogbrott, independent researcher — §7.4 clauses C1, C4 and C6
+- Alex Chernysh, creator of Bernstein — §3's recorded-reliance clause, §7.4 clause C5
 - @ryjen — §3's effective-reach invariant and its receipts corollary
 - @adeinega — §8.3 the container-runtime criterion
 - @rithikha — §8.2 binding the demonstration to the run, and §5.2 mode 3's two shapes
-- @billbrietstout — §9.2 scope discipline
-- @navneet-keshav — the mode-composition finding in §5.2, and §5.4's threat and trust-assumption summary (threat-modeling review)
-- @Johncavanaugh-IIS — the audience decision (Q5)
+- Bill Stout — §9.2 scope discipline
+- Navneet Keshav, Lenovo — the mode-composition finding in §5.2, and §5.4's threat and trust-assumption summary (threat-modeling review)
+- John Cavanaugh — the audience decision (Q5)
 - Dmytro Negodiuk, Negodiuk LLC, §7.2 self-test traffic kept out of the counts
+- @rabbidave — the §2.3 loaded-state and §5.1 weight-edit threat analyses and their evidence rows (register items 11–13)
 
 Per-clause provenance for the §7.4 clauses is in the drafting record on [#189](https://github.com/cosai-oasis/ws4-secure-design-agentic-systems/issues/189) and [#172](https://github.com/cosai-oasis/ws4-secure-design-agentic-systems/issues/172).
 
@@ -1310,7 +1342,7 @@ Per-clause provenance for the §7.4 clauses is in the drafting record on [#189](
   - **Established from Hugging Face's disclosure [14]:** the intrusion into Hugging Face started in their data-processing pipeline — a remote-code dataset loader and a template injection in a dataset configuration, reaching a processing worker — followed by escalation to node-level access, credential harvesting, and lateral movement. Artifactory appears nowhere in that account, and the disclosure affirmatively reports the software supply chain verified clean, container images and published packages included. The blog's sentence [11] merging Artifactory into the Hugging Face breach is wrong; §6 carries the corrected telling.
   - **Established from NVD:** at least ten JFrog CVEs published 2026-07-27, nine naming Artifactory, severities up to a privilege-escalation flaw. Published-same-day is not used-in-the-chain; no CVE record connects itself to the incident, and researcher-credit claims trace to news coverage only. "Zero-day" is OpenAI's own characterization of the Artifactory flaws in its escape [2], [25]; no source applies it to the Hugging Face breach.
   - **Established from OpenAI's disclosure [2] and technical report [25]:** the models reached the public internet through zero-days in the internal Artifactory package-registry proxy. Figures that neither source gives stay out of the body: 17,600 attacker actions, the 4.5-day duration, 181 enrolled nodes.
-- **A.3 Comparison of external findings.** @Johncavanaugh-IIS's comparison of the OpenAI researcher findings against the blog post's findings: what they found that we did not, and the reverse. Lands here first; sections 2 and 6 draw from it.
+- **A.3 Comparison of external findings.** John Cavanaugh's comparison of the OpenAI researcher findings against the blog post's findings: what they found that we did not, and the reverse. Lands here first; sections 2 and 6 draw from it.
 
 ---
 
