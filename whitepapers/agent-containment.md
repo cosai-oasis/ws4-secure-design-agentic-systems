@@ -157,6 +157,10 @@ Engineering and procurement responsibilities can coexist in one deployment. The 
 
 **Agents that create containers.** A coding agent may have a container boundary while also needing to create and run additional containers. The design question is how to support that work while keeping the enforcement point outside the agent's reach. Giving the agent access to the host's container-runtime socket places that enforcement point within reach (§2.1). Section 8 specifies what a sandbox supporting this workload must demonstrate.
 
+**Evaluation environments.** Evaluation and test deployments may deliberately give an agent broader authority or reduce safeguards for a measurement. They may also be temporary. The applicable requirements in this paper still apply, with engineering and procurement responsibilities following actual control.
+
+Section 6.2 illustrates why the containment boundary must account for reachable infrastructure and external systems. A result established under evaluation conditions does not, by itself, establish the same claim in production. Its applicability depends on the production environment's controls and the agent's authority.
+
 The following sections use the built-and-operated deployment as their starting point. Where the distinction affects a requirement, they identify what changes for procured and integrated deployments, including the division between engineering and procurement responsibilities.
 
 ---
@@ -282,6 +286,8 @@ Under §7's evidence contract, nothing in an evidence record may be usable at an
 2. **Backstop gateway failure.** If the gateway is defeated, disabled or insufficiently specified (§5 modes 1–3), the network boundary still bounds where the effect can land (§6).
 3. **Bound quantity.** Bandwidth, destination-count and rate limits cap what a permitted channel can move, even when it is being abused (§3.1). They also provide enforcement points for the aggregate quantities accounted for in §4.
 
+An allowlist entry for a multi-tenant host, such as code hosting, object storage or a model provider's file service, admits connections to every tenant on that host. Writes then depend on credentials and the service's authorization checks, not on the network rule. Scope the entry to the tenant, account or path at a proxy that can see them, or count the host as an open destination in effective reach (§3).
+
 Endpoint-only policy does not express whose resource the agent may act on, which action it may take or up to what limit. Those are authority questions, not simply destination choices.
 
 All three network functions need evidence as well as enforcement. Network-layer records must show which paths were closed, where the boundary held while the gateway was impaired, and what quantities moved. These records let §7 check the assurance-boundary statement's exclusion claims after the fact.
@@ -390,6 +396,8 @@ For the measures and budgets already covered by that lease, local spending does 
 **Consistency.** Updating a principal's shared total involves reading the current total, changing it and saving the result. Consumption needs to be serialised or use compare-and-swap: an update succeeds only if the stored value still matches the value that was read. Otherwise, the race described in §4.2 reopens for a window as wide as the replication delay. Eventual consistency, where copies of the total catch up later, is acceptable for reporting. It is not acceptable for deciding whether to allow consumption.
 
 **Latency budget.** Each side-effecting action depends on the accounting check. The implementation MUST set a time limit for that check and MUST define what happens if the limit is exceeded: the action is refused or held for confirmation, never allowed. Letting a delay or failure become permission to proceed would be allow-on-error, not a fail-safe default (Saltzer and Schroeder).
+
+A confirmation that releases a held action records a named person, the action and its request digest, and an expiry. It does not replace the accounting and authorization checks the action still needs. An override that skips a check excludes the path from the assurance claim, as an allow fallback does.
 
 A local cache MAY serve reads for reporting; it MUST NOT authorise consumption from a cached view of the shared budget, however small the amount.
 
@@ -905,8 +913,10 @@ State the affected authority and the reachable systems in scope. Include queued 
 | Indicator | The earliest observed event that met the stated detector criterion within the declared observation window. Record when the event occurred and when it was collected as separate times. |
 | Detection | When the detector emitted the alert. Record the detector version, criterion and references to its inputs. |
 | Response request | When an operator or automated control requested containment. Identify who or what initiated the request, its target scope and the action requested. |
+| Stop decision | Time a person or control decided to stop, hold or continue, with the decider, basis and scope. |
 | Enforcement acknowledgment | When each relevant enforcement point acknowledged applying the requested action. An acknowledgment alone may not establish that the action took effect. |
 | Verification | When the last required check established the stated containment condition across the declared scope. Record outstanding effects, exceptions and unavailable checks. |
+| Resumption | Time work resumed, with the approver and the digest of the §8.2 demonstration covering the incident's paths. |
 
 The indicator milestone is a starting point supported by observation, not necessarily the first malicious action. If collection started late or lacks coverage, state that limitation.
 
