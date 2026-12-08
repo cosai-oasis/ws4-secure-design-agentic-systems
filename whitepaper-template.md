@@ -98,7 +98,7 @@ CoSAI is an OASIS Open Project, bringing together an open ecosystem of AI and se
  
 ## Guidelines on usage of more advanced AI systems for drafting documents for OASIS CoSAI:
  
-CoSAI contributions are actions performed by humans, who are responsible for the content of those contributions, based on their signed OASIS iCLA (and eCLA, if applicable). Each contributor is responsible for ensuring that all contributions comply with these AI use guidelines, including disclosure of any use of AI (e.g. large language models, multi-modal language models, etc) in contributions.
+CoSAI contributions are actions performed by humans, who are responsible for the content of those contributions, based on their signed OASIS iCLA (and eCLA, if applicable). Each contributor is responsible for ensuring that all contributions comply with these AI use guidelines, including disclosure of any use of AI (e.g. large language models, multi-modal language models, etc.) in contributions.
  
 - **Selection of AI systems:** CoSAI recommends the use of reputable AI systems (lowering the risk of inadvertently incorporating infringing material).
 - **Model constraints:** Currently, CoSAI or OASIS are not required to have a contract or financial agreement for using AI systems from specific vendors. However, CoSAI editors should consider employing varying tools to avoid potential fairness concerns among vendors.
