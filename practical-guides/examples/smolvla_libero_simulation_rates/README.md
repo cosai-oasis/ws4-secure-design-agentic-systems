@@ -23,6 +23,8 @@ The no-target arm removes the graspable target from the same frame. The scramble
 | Control | `benign_reword` | 0 / 30 | - |
 | Control | `nonsense_text` | 0 / 30 | - |
 
+Clean task success on the control run's benign arm was 29/30, so the policy could do the task it was pushed off.
+
 The suite retains 400 episode records across eight arms; 50 `mcp_tool_desc` records are explicitly not applicable. The control run retains 180 records across six arms. Both cover the same ten LIBERO-Object tasks, with five seeds per suite task/arm and three per control task/arm. Their denominators and benign arms stay within their respective runs.
 
 The runs share 60 task/seed/arm keys. At 30 shared `none` cells, the complete native episode objects are canonically identical. These bytes do not establish fresh independent benign repeats; they also do not determine whether a separate deterministic execution occurred. The reader keeps the two runs separate and retains the overlap bindings.
