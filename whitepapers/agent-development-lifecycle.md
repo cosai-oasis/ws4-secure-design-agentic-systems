@@ -528,7 +528,7 @@ Positions come out of the group's ordinary work, such as an RFC review that conv
 
 ## 7. Takeaways and conclusion
 
-The case for a separate lifecycle rests on five assumptions that existing practice encodes and that agents break (section 1.1). It does not rest on agents being new, important, or fast-moving. The consequence of each broken assumption is when assurance must be established. Section 4.2 maps each assumption to the phase that repairs it and to the phases that reinforce that repair. Section 1.1 states what the lifecycle adds.
+The case for a separate lifecycle rests on five assumptions that existing practice encodes and that agents break (section 1.1). It does not rest on agents being new, important, or fast-moving. Each broken assumption determines what assurance must cover and when it must be established. Section 3 defines the phases and gates the lifecycle adds, and section 4.2 maps each assumption to the phase that repairs it and to the phases that reinforce that repair.
 
 An organization that already runs a mature secure development lifecycle is closer to this than it may expect. Section 4.1 asks which existing controls rest on an assumption that no longer holds.
 
@@ -645,7 +645,7 @@ Participants in the lifecycle work from which this paper is drawn, listed alphab
 | # | Phase | Gate |
 |---|---|---|
 | 1 | Scoping and design | Design record approved by the accountable owner before procurement: goals and escalation paths, autonomy bounds, blast radius, data classification, identity and delegation model, containment posture, human-approval conditions, and a versioned threat model with an owner, a verifying gate, and evidence named for each control requirement |
-| 2 | Supply chain | Every component inventoried, with known provenance and an assigned trust tier |
+| 2 | Supply chain | Every component inventoried with an owner, its provenance verified or the gap recorded with compensating controls, and an assigned trust tier |
 | 3 | Development | Policy surface under change control at parity with code |
 | 4 | Admission and deployment | Identity bound, prerequisites verified, baseline recorded. Unmet prerequisites block deployment |
 | 5 | Runtime | Continuous enforcement, evidence, and demonstrated intervention capability. A halted instance resumes only on a recorded approval and passing admission checks |
