@@ -206,7 +206,7 @@ If behavior is not fixed at build time, you cannot learn what the agent was allo
 
 The written result is the design record. It records intended use, autonomy bounds, blast radius, data classification, the identity and delegation model, containment posture, and the threat model. It is versioned. The accountable owner ([section 2.4](#24-every-agent-has-an-accountable-owner)) approves it. Every later gate measures the agent against it. Admission cannot pass or fail an agent that has no design record.
 
-A support agent may read tickets, draft replies, and post them. Only a human may close a ticket or issue a refund. That is three lines in the design record. Development turns those lines into tool permissions and one approval condition. Admission checks that the permissions and the condition match the record. At runtime, a refund call from the agent fails closed, however the request was worded. That fail-closed outcome is the behavior the proposed Risk Map control "Fail-Closed Agent Authorization" [^19] describes. The agent holds a pruned subset of its principal's permissions. Anything outside that subset is refused.
+A support agent may read tickets, draft replies, and post them. Only a human may close a ticket or issue a refund. That is three lines in the design record. Development turns those lines into tool permissions and one approval condition. Admission checks that the permissions and the condition match the record. At runtime, a refund call from the agent fails closed, however the request was worded. That fail-closed outcome is the behavior the proposed Risk Map control "Fail-Closed Agent Authorization" [^19] describes. The agent holds a pruned subset of the delegating principal's permissions ([section 2.4](#24-every-agent-has-an-accountable-owner)). Anything outside that subset is refused.
 
 This paper uses "containment posture" from section 2.1 on. It covers three things:
 
@@ -468,7 +468,7 @@ An organization that already runs a secure development lifecycle should not star
 
 - A control that rests on **assumption 1** needs a runtime counterpart. Build-time gates keep their value for the conventional parts of the system. They gain an admission gate and continuous verification alongside.
 - A control that rests on **assumption 2** needs a wider definition of *artifact*. Change control, review requirements, and rollback procedures largely transfer once instructions and configuration sit inside the boundary.
-- A control that rests on **assumption 3** needs delegation modeled explicitly. Existing identity infrastructure is usually adequate. What is missing is treating an agent as a principal that holds constrained, traceable authority.
+- A control that rests on **assumption 3** needs delegation modeled explicitly. Existing identity infrastructure is usually adequate. What is missing is treating an agent as a first-class non-human identity that holds constrained, traceable delegated authority.
 - A control that rests on **assumption 4** needs a baseline. Test suites keep their role. They stop being the only evidence of production behavior.
 - A control that rests on **assumption 5** needs an inventory of residue. Existing decommissioning runbooks usually cover resources the organization provisioned. They miss resources the agent created.
 
