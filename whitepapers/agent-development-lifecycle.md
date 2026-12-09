@@ -379,7 +379,7 @@ Verify:
 
 ### 3.5 Runtime
 
-*Repairs assumptions 1 and 4.*
+*Repairs assumptions 1, 3, and 4.*
 
 Enforce, continuously, what admission verified once. The agent presents its identity for each consequential action. Evaluate policy at the point of tool invocation. Do not assume the policy from deployment. Input and output handling apply their filters against live traffic. Record decision traces at a fidelity sufficient to reconstruct why an action was taken. Compare live behavior against the recorded baseline. If required monitoring is missing, stale, or unread, the monitoring control raises an alert. A separate control decides whether affected actions may continue. An intervention capability exists, and it has been exercised rather than merely configured. In the CoSAI Risk Map [^8], the record is the audit record repository. The comparison and its alert are a control [^11]. The response belongs to other controls (section 5, question 2).
 
@@ -478,7 +478,7 @@ Migration cost concentrates in the first and the last of these. Most organizatio
 
 | Assumption | Primary phase | Reinforced at |
 |---|---|---|
-| 1. Behavior fixed at build | Scoping and design | Admission, runtime, maintenance |
+| 1. Behavior fixed at build | Scoping and design | Supply chain, development, admission and deployment, runtime, reflection and knowledge consolidation, maintenance |
 | 2. Reviewable artifact is code | Development | Supply chain, maintenance |
 | 3. Identity is a service account | Admission and deployment | Runtime |
 | 4. Testing approximates production | Admission and deployment | Runtime, reflection and knowledge consolidation |
