@@ -74,12 +74,12 @@ A security team should be able to extend the controls it already runs. For any a
 
 ### Anti-scope
 
-- **Mechanism design.** How to build an isolation boundary or a policy engine. The paper may give examples. Organizations differ, and the paper tries to rely on maturity matrices as far as it can.
+- **Mechanism design.** How to build an isolation boundary, an authorization service, or a policy engine. The paper may give examples, but organizations differ; it states what must be decided, verified, and evidenced, and leaves the choice of mechanism to the deploying organization.
 - **Telemetry schema.** The lifecycle requires evidence of certain events. It does not set the format of that evidence.
 - **Conventional package and dependency supply chain practice.** "Classic" software development lifecycle (SDLC) practice for ordinary packages is covered in other documents.
 - **The security of code or content an agent produces.** That is a property of the agent's output, and it belongs to the lifecycle of whatever consumes that output. This paper covers the security of the agent.
 - **Model development.** Training, tuning, and evaluation of foundation models. The agent takes the model as an input.
-- **How to deal with AI artifacts.** How to review a large volume of AI-written code, the human review bottleneck, and low-quality AI output is out of scope. This paper covers how agents are released to production.
+- **Managing AI-generated software artifacts.** Reviewing large volumes of AI-written code, the human review bottleneck, and low-quality AI output in software development workflows. This paper covers the full lifecycle of the agent itself, from design through retirement.
 
 ### Target audience
 
