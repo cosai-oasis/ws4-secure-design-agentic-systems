@@ -430,7 +430,7 @@ Upstream change is the harder half. A model updated behind an API, a patched fra
 
 *Repairs assumption 5.*
 
-Decommissioning ends the agent's authority to act. Whether the agent can return later is a policy choice. If it returns, it re-enters through Admission as a new entity. Pausing, suspending, or quarantining a live agent belongs to runtime or maintenance, not to this phase. An agent that can resume under the same admitted identity has not been decommissioned. The working group settled this definition in RFC [^10], after withdrawing a longer draft that had "soft" and "hard" modes. What looked like two modes was one phase, with parameters the organization sets.
+Decommissioning ends the agent's authority to act. Whether the agent can return later is a policy choice. If it returns, it re-enters through Admission as a new entity. Pausing, suspending, or quarantining a live agent belongs to runtime or maintenance, not to this phase. An agent that can resume under the same admitted identity has not been decommissioned. The working group settled this definition in RFC-205 [^10], after withdrawing a longer draft that had "soft" and "hard" modes. What looked like two modes was one phase, with parameters the organization sets.
 
 Every decommissioning does the same things, whatever retention rules the organization uses:
 
