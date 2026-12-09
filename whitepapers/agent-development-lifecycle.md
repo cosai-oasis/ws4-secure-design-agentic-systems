@@ -369,6 +369,8 @@ Verify:
 - The identity provider issues the agent's credentials and will validate them.
 - Serving, storage, and orchestration platforms meet the requirements the agent's design depends on.
 - Audit logging is in place, and the logs reach a destination that somebody reads.
+- No credential the agent can use is shared with another workload.
+- The audit record for a consequential test action identifies the admitted instance, including when the downstream service uses a shared credential.
 
 **Gate.** Any unmet prerequisite blocks deployment. This is where the implement-and-verify distinction from section 2.3 becomes binding. A gate that cannot block is a report.
 
