@@ -589,7 +589,7 @@ A reader who disagrees with a phase is invited to attack the assumption it deriv
 
 **Contributors**
 
-Participants in the lifecycle work from which this paper is drawn, listed alphabetically by surname. Credit here is for participation in the discussions that produced the phase model; per-section attribution follows as prose lands.
+Participants in the lifecycle work from which this paper is drawn, listed alphabetically by surname. Credit here is for participation in the discussions and reviews that produced this paper.
 
 - Jamilu Abdullahi
 - Salim Afiune Maya
@@ -633,10 +633,6 @@ Participants in the lifecycle work from which this paper is drawn, listed alphab
 **Programme management**
 
 - Claudia Rauch, OASIS
-
-**Reviewers**
-
-*To be listed.*
 
 ---
 
