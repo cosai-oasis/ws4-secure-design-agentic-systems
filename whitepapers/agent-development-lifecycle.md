@@ -318,7 +318,7 @@ Do three further things:
 Where an agent can acquire tools or other components at runtime, the design must either prohibit that acquisition or apply this same process at the moment of acquisition.
 
 > [!NOTE]
-> Detailed guidance on artifact integrity, provenance, and attestation for models, datasets, and training artifacts is the subject of CoSAI Workstream 1 [AIMM; Signing ML Artifacts]. General supply chain risk management practice is covered by NIST [SP 800-161 Rev 1 Update 1]. This paper does not restate either.
+> Detailed guidance on artifact integrity, provenance, and attestation for models, datasets, and training artifacts is the subject of CoSAI Workstream 1 [^25] [^26]. General supply chain risk management practice is covered by NIST SP 800-161 [^27]. This paper does not restate either.
 
 **Gate.** Every component the agent depends on, including non-conventional dependencies listed above, is inventoried with an owner, with its provenance verified or the gap recorded, and with an assigned trust tier.
 
@@ -558,6 +558,9 @@ A reader who disagrees with a phase is invited to attack the assumption it deriv
 [^22]: NIST. *A Zero Trust Architecture Model for Access Control in Cloud-Native Applications in Multi-Cloud Environments, SP 800-207A.* https://csrc.nist.gov/pubs/sp/800/207/a/final
 [^23]: IETF. *OAuth 2.0 Token Exchange, RFC 8693.* https://www.rfc-editor.org/info/rfc8693/
 [^24]: OpenAI. *OpenAI – Hugging Face Incident Technical Report*, 26 August 2026. https://cdn.openai.com/pdf/67869394-cb91-4c12-888c-5cbd85c7814c/OpenAI-Hugging-Face%20Incident-Technical-Report.pdf
+[^25]: CoSAI WS1. *AIMM: Artifact Integrity Maturity Model for AI/ML Supply Chain Trust and Provenance*, 7 September 2026. https://github.com/cosai-oasis/ws1-supply-chain/blob/main/whitepapers/aimm-artifact-integrity-maturity-model.md
+[^26]: CoSAI WS1. *Signing ML Artifacts: Building towards tamper-proof ML metadata records*, 29 September 2025. https://github.com/cosai-oasis/ws1-supply-chain/blob/main/whitepapers/signing-ml-artifacts.md
+[^27]: NIST. *Cybersecurity Supply Chain Risk Management Practices for Systems and Organizations, SP 800-161 Rev. 1 Update 1.* https://csrc.nist.gov/pubs/sp/800/161/r1/upd1/final
 
 ---
 
