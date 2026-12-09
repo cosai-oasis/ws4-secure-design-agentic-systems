@@ -61,9 +61,9 @@ Secure development assumes five things that do not hold for an AI (artificial in
 - Testing approximates production behavior.
 - Retirement means deleting the deployment.
 
-[Section 1.1](#11-five-assumptions-secure-development-rests-on) states how each assumption fails. This paper defines an agent development lifecycle (ADLC) whose phases repair those failures. Each phase states what must be decided in advance, what must be verified through monitoring, and how to find the evidence. The identities and access an agent holds change over time. Reviewing the harness, the software that runs the agent, is not enough. Sometimes an agent finds access on its own, as in the Hugging Face incident [^24]. [Section 3.2](#32-supply-chain) covers components the agent acquires at runtime.
+[Section 1.1](#11-five-assumptions-secure-development-rests-on) states how each assumption fails. This paper defines an agent development lifecycle (ADLC) whose phases repair those failures. Each phase states which broken assumptions it repairs, what must be decided or verified, and the gate that must pass before the agent proceeds. The identities and access an agent holds change over time. Reviewing the harness, the software that runs the agent, is not enough. Sometimes an agent finds access on its own, as in the Hugging Face incident [^24]. [Section 3.2](#32-supply-chain) covers components the agent acquires at runtime.
 
-A security team should be able to extend the controls it already runs. For any agent, the team should be able to say which obligations have been met and which gate is next. [Section 4.1](#41-adapting-controls-you-already-run) is that guidance.
+A security team should be able to extend the controls it already runs ([section 4.1](#41-adapting-controls-you-already-run)). Across the lifecycle phases ([section 3](#3-lifecycle-phases) and [Appendix A](#appendix-a-gate-summary)), the team should be able to tell for any agent which gates have passed and which obligations apply next.
 
 ### Scope and what we care about
 
