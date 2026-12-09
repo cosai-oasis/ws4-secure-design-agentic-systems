@@ -69,8 +69,8 @@ A security team should be able to extend the controls it already runs. For any a
 
 - The lifecycle of an agent as an entity, from the decision to build or acquire one through its retirement.
 - The security-relevant decisions, gates, and evidence at each phase.
-- Improving the agent itself, as distinct from what must be verified on the platforms the agent depends on.
-- Guidance for organizations that have already begun an agent development lifecycle.
+- What a deploying organization must implement in the agent itself, as distinct from what it must verify on the platforms the agent depends on.
+- Guidance for organizations that already run a secure development lifecycle and want to adapt their existing controls to agents.
 
 ### Anti-scope
 
