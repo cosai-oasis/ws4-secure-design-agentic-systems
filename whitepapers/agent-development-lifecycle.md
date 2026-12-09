@@ -420,7 +420,7 @@ Accumulated memory is a change to behavior, made in increments that each pass ev
 
 *Repairs assumptions 1 and 2.*
 
-Changes to a live agent re-enter review rather than accumulating. Treat a change to the policy surface as a change to behavior, because it is one. After any change, run behavioral regression tests, re-establish the baseline, and revert the instructions and the handling logic together rather than letting them drift apart.
+Changes to a live agent re-enter review rather than accumulating. Treat a change to the policy surface as a change to behavior, because it is one. After any change, run behavioral regression tests and re-establish the baseline. When rolling back, revert the instructions and the handling logic together so they do not drift apart.
 
 Upstream change is the harder half. A model updated behind an API, a patched framework, or a tool whose contract changed: the deploying organization did not start these changes, and each one can change how the agent behaves. Maintenance is the phase that notices.
 
