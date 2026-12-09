@@ -515,7 +515,7 @@ The group produces positions in two ways. Some come out of ordinary work, such a
 | 2026-08-19 | When mapping this lifecycle to the CoSAI Risk Map, widen existing entries or add new ones? | Add new entries, so a control has something specific to attach to. File an RFC or issue before any PR | ADLC minutes, 8/19 |
 | 2026-08-27 | Does this paper specify containment mechanisms? | No. Containment is a separate Workstream 4 paper. This paper requires that containment posture be decided and verified, and cites that paper for how | WS4 minutes, 8/27; section 2.1 |
 | 2026-09-01 to 09-14 | Is observability a distinct component of an agentic system? | The record is not new: it is the audit record repository the Risk Map already has. What is new is what you do with it: a baseline, drift and anomaly detection, and a response path. That is a control, and it is fail-closed | RFC #175 withdrawn, RFC #195 filed [^11] |
-| 2026-09-09 to 09-14 | Is decommissioning reversible? Does it have modes? | Decommissioning ends the agent's authority to act and is terminal. Anything reversible is a Runtime or Maintenance state. There are no modes; there are organization-defined parameters | ADLC minutes, 9/9; RFC #170 as amended [^10] |
+| 2026-09-09 to 09-14 | Is decommissioning reversible? Does it have modes? | Decommissioning ends the agent's authority to act and is terminal. Anything reversible is a Runtime or Maintenance state. There are no modes; there are organization-defined parameters | ADLC minutes, 9/9; RFC #170 as amended (later superseded by RFC-205 [^10]) |
 | 2026-09-09 | Where does the working group keep its record? | In GitHub. The paper is reviewed on its pull request. Google Docs and Slack are scratch space | ADLC minutes, 9/9 |
 | *planned* | Is the harness, rather than the model, where an agent's behavior is determined and changed? If so, do Maintenance and Reflection carry more weight than section 3 gives them? | *To be argued. First paper-review session, scheduled for 2026-09-23, on Weng's harness engineering post [^14]* | |
 
@@ -542,7 +542,7 @@ A reader who disagrees with a phase is invited to attack the assumption it deriv
 [^7]: Claxton, Louis. *The AI-Native SDLC Playbook*, 21 August 2026. https://claude.com/blog/the-ai-native-sdlc-playbook
 [^8]: CoSAI. *Secure AI Tooling Risk Map.* https://github.com/cosai-oasis/secure-ai-tooling
 [^9]: NIST. *Security and Privacy Controls for Information Systems and Organizations, SP 800-53 Rev. 5.* https://csrc.nist.gov/pubs/sp/800/53/r5/upd1/final
-[^10]: CoSAI WS4. *RFC: Add Decommissioning as an ADLC Phase and as CoSAI Lifecycle Stage 9.* https://github.com/cosai-oasis/ws4-secure-design-agentic-systems/issues/170
+[^10]: CoSAI WS4. RFC-205, *RFC: Define Decommissioning as an ADLC Phase and CoSAI Risk Map Stage.* Merged in #214, 2026-11-18. https://github.com/cosai-oasis/ws4-secure-design-agentic-systems/blob/main/RFCs/RFC-205.md
 [^11]: CoSAI WS4. *RFC: Agent Behavioral Monitoring as a CoSAI Risk Map control.* https://github.com/cosai-oasis/ws4-secure-design-agentic-systems/issues/195
 [^12]: CoSAI WS4. *Taxonomy for framing and scoping ADLC during security assessments.* https://github.com/cosai-oasis/ws4-secure-design-agentic-systems/issues/130
 [^13]: CoSAI WS4. *RFC: Evidence sufficiency, and what a verifier may conclude when evidence is absent.* https://github.com/cosai-oasis/ws4-secure-design-agentic-systems/issues/189
