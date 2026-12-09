@@ -156,7 +156,7 @@ An agent leaves residue that was never provisioned:
 - webhooks and subscriptions it established
 - sub-agents it created
 - knowledge it consolidated into retrieval stores that other agents now read as authoritative
-- state written to shared registries, caches or volumes that later runs read
+- state written to shared registries, caches, or volumes that later runs read
 
 Deleting the deployment retracts none of that residue. A kill switch does not retract it either. A kill switch halts the agent and revokes the authority the platform issued. It does not revoke what the agent created. An agent can still shape later behavior through what it left behind.
 
@@ -166,7 +166,7 @@ Deleting the deployment retracts none of that residue. A kill switch does not re
 
 Each framework below is sound on its own. Together they leave a gap. They divide the problem along lines that do not treat the agent as a subject that persists through time.
 
-Short names in the table: NIST (National Institute of Standards and Technology), SP (Special Publication), SSDF (Secure Software Development Framework), OWASP (Open Worldwide Application Security Project), SAMM (Software Assurance Maturity Model), LLM (large language model), CIS (Center for Internet Security), ISO/IEC (International Organization for Standardization and the International Electrotechnical Commission), IETF (Internet Engineering Task Force), SPIFFE (Secure Production Identity Framework for Everyone), and JWT (JSON Web Token).
+Short names in the table: NIST (National Institute of Standards and Technology), SP (Special Publication), SSDF (Secure Software Development Framework), OWASP (Open Worldwide Application Security Project), SAMM (Software Assurance Maturity Model), LLM (large language model), CIS (Center for Internet Security), ISO/IEC (International Organization for Standardization and the International Electrotechnical Commission), IETF (Internet Engineering Task Force), RFC (Request for Comments), SPIFFE (Secure Production Identity Framework for Everyone), and JWT (JSON Web Token).
 
 | Framework | What it reaches | Where it stops for agents |
 |---|---|---|
@@ -176,7 +176,7 @@ Short names in the table: NIST (National Institute of Standards and Technology),
 | OWASP LLM Top 10 and Agentic Security Initiative [^4] | Concrete agent-relevant failure modes, including prompt injection and excessive agency | A risk enumeration rather than a lifecycle. Says what goes wrong, not at which gate it is prevented |
 | CIS AI Agent Companion Guide [^5] | Architectural decomposition of an agent into layers, with control mapping | Architectural rather than temporal. Answers *what are the parts*, not *when is each obligation met* |
 | NIST SP 800-207A [^22] | Zero trust access control for cloud-native applications: unique, cryptographically verifiable identities for services and non-human workloads, such as SPIFFE IDs or JWTs, instead of network location | Takes the workload as subject. Gives an agent an identity, but not the delegation chain it acts through or the lifecycle of its grants |
-| IETF RFC 8693, OAuth 2.0 Token Exchange [^23] | A standard way to exchange tokens across a delegation, recording both the subject and the actor acting for it | A protocol rather than a lifecycle. Can carry delegated authority across hops, but not when an agent's grants are approved, reviewed, or retired |
+| IETF RFC 8693, OAuth 2.0 Token Exchange [^23] | A standard way to exchange tokens across a delegation, recording both the subject and the actor acting for it | A protocol, not a lifecycle. Carries delegated authority across hops, but does not govern when an agent's grants are approved, reviewed, or retired |
 | ISO/IEC 42001 [^6] | Management system requirements for AI at organizational level | Governance altitude; does not reach engineering-phase gates |
 | Vendor AI-native development playbooks [^7] | The most operationally concrete material available: policy expressed as version-controlled configuration, an identity for the agent distinct from the engineer who triggered it, and tiered autonomy with explicit human authorization at the production gate | Take the agent as instrument rather than artifact. No provenance or trust-tier gate on the models and tools the agent consumes, and no treatment of retirement |
 
@@ -284,7 +284,7 @@ The threat model asks how intended use, and unintended use, could get around tho
 
 Also cover delegation, and chains of permitted actions that add up to a prohibited outcome.
 
-Two practical rules run through the model. The model can be wrong, or be steered by something it read, at any moment. Each constraint on the agent's authority says whether a control outside the model enforces it, or whether the constraint relies on the model following instructions. [Section 3.3](#33-development) carries that choice into the policy surface. The second rule covers an agent that, in one session, reads untrusted content, reaches private data or sensitive systems, and can change state or send data out. That combination turns a prompt injection into real damage [^16] [^17]. Remove one of the three. Or put a control outside the model, or a human, in front of the action.
+Two practical rules run through the threat model. First, the AI model can be wrong, or be steered by something it read, at any moment. Each constraint on the agent's authority says whether a control outside the model enforces it, or whether the constraint relies on the model following instructions. [Section 3.3](#33-development) carries that choice into the policy surface. The second rule covers an agent that, in one session, reads untrusted content, reaches private data or sensitive systems, and can change state or send data out. That combination turns a prompt injection into real damage [^16] [^17]. Remove one of the three. Or put a control outside the model, or a human, in front of the action.
 
 Each scenario records how harm could happen, what access it needs, the assets, the impact, and its priority. Link the scenario to the decision it threatens and to the planned treatment. For each control requirement, name the owner, the gate that verifies the control, and the evidence that gate takes. At this phase, every control is still a plan. Record the risk you expect to remain, and who has to accept it. The owner accepts residual risk at admission, and does so on evidence. Later gates use the model. They do not restate it. [Admission](#34-admission-and-deployment) verifies the controls and records the behavioral baseline. [Runtime](#35-runtime) ties monitoring to the scenarios. [Maintenance](#37-maintenance) reopens the model when something material changes, including a change upstream.
 
@@ -318,7 +318,7 @@ Do three further things:
 Where an agent can acquire tools or other components at runtime, the design must either prohibit that acquisition or apply this same process at the moment of acquisition.
 
 > [!NOTE]
-> Detailed guidance on artifact integrity, provenance, and attestation for models, datasets, and training artifacts is the subject of CoSAI Workstream 1 [^25] [^26]. General supply chain risk management practice is covered by NIST SP 800-161 [^27]. This paper does not restate either.
+> Detailed guidance on artifact integrity, provenance, and attestation for models, datasets, and training artifacts is the subject of CoSAI Workstream 1 (WS1) [^25] [^26]. General supply chain risk management practice is covered by NIST SP 800-161 [^27]. This paper does not restate either.
 
 **Gate.** No external component enters development, admission, or runtime acquisition without a complete inventory entry. Each entry records an owner, source, version identity (pinned or floating, with supplier change-notice terms if floating), verified provenance or a recorded gap with compensating controls, and an assigned trust tier.
 
@@ -385,7 +385,7 @@ Enforce, continuously, what admission verified once. The agent presents its iden
 
 Verification continues after admission. A prerequisite that passed at admission can regress. A platform that stops meeting a requirement should surface as an alert rather than as an incident.
 
-Observed effects are evidence only inside their recorded coverage. A monitor that attached after a call, was paused, or could not see a channel leaves a gap. A gap cannot establish that nothing happened inside it. The portable result for that check keeps `not_established` (containment paper [^18], section 7.4, clause C7) with its reason and the named gap, such as the interval between the call and the observer attaching. Do not fold that result into a pass. The candidate conformance cases for Request for Comments (RFC) 189 [^13] include this case.
+Observed effects are evidence only inside their recorded coverage. A monitor that attached after a call, was paused, or could not see a channel leaves a gap. A gap cannot establish that nothing happened inside it. The portable result for that check keeps `not_established` (containment paper [^18], section 7.4, clause C7) with its reason and the named gap, such as the interval between the call and the observer attaching. Do not fold that result into a pass. The candidate conformance cases for RFC-189 [^13] include this case.
 
 **Gate.** The runtime gate is continuous. An agent that operates without enforcement, evidence, and an intervention capability has left the lifecycle, rather than moved through it. Report a gap in the evidence as `not_established` for that gap, never as clean. An instance halted by an intervention resumes only after a named approver records the decision and the admission checks covering the incident's paths pass again.
 
@@ -398,7 +398,7 @@ This phase governs what an instance is permitted to learn. Information may be pr
 - the instance's own durable memory
 - memory shared across instances of the same definition
 - retrieval sources that other agents read
-- any other shared state the instance can write and another instance or run later reads, such as package registries, caches and shared volumes
+- any other shared state the instance can write and another instance or run later reads, such as package registries, caches, and shared volumes
 
 Promotion is where poisoning becomes persistent, and where future behavior is silently redefined. It is the point at which one instance's compromise becomes the starting condition of every instance that comes after it.
 
@@ -450,7 +450,7 @@ What varies is set by organization-defined parameters, in the way NIST SP 800-53
 - how long held assets are kept
 - which sanitization technique applies
 - how long the retired-identity record is retained
-- which archived artifacts may enter a later Admission
+- which archived artifacts may enter a later admission
 
 Archiving one agent's traces and purging that same agent's tool grants is a valid combination.
 
@@ -496,7 +496,7 @@ The questions below are unsettled. They are the working group's agenda. The pape
 
 2. **Intervention semantics.** Where does the capability to halt an agent belong? How does termination cascade to work already delegated? How is completion verified across in-flight transactions? There is a reasonable argument that termination is the wrong primitive, and that throttling or falling back to a deterministic path serves better where an abandoned transaction is itself a harm. RFC-195 [^11] settles part of this. The monitoring control detects and alerts, and the halt belongs to another control. Which control carries an out-of-band halt is still open.
 
-3. **Evidence portability.** Can the evidence a gate produces be portable enough that a third party can evaluate a procured agent against this lifecycle, without access to the supplier's internals? Section 3.5 and the Workstream 4 (WS4) containment paper [^18], section 7.4, clause C1, name the third answer a verifier gives when evidence is absent: `not_established`, beside `pass` and `fail`. The value carries the reason the property could not be determined. The candidate conformance cases for RFC 189 [^13] exercise that answer. One case is a write the producer reported, with nothing independent observed. That case returns `not_established`. What remains open is which gate records must carry that answer, and in what signed form a relying party can verify it.
+3. **Evidence portability.** Can the evidence a gate produces be portable enough that a third party can evaluate a procured agent against this lifecycle, without access to the supplier's internals? Section 3.5 and the Workstream 4 (WS4) containment paper [^18], section 7.4, clause C1, name the third answer a verifier gives when evidence is absent: `not_established`, beside `pass` and `fail`. The value carries the reason the property could not be determined. The candidate conformance cases for RFC-189 [^13] exercise that answer. One case is a write the producer reported, with nothing independent observed. That case returns `not_established`. What remains open is which gate records must carry that answer, and in what signed form a relying party can verify it.
 
 ---
 
@@ -517,10 +517,10 @@ Positions come out of the group's ordinary work, such as an RFC review that conv
 | 2026-07-01 | Are the category sets this paper uses (deployment levels, architecture layers) a universal decomposition? | No. They are examples of patterns. Presenting them as universal creates consensus friction without adding precision | ADLC minutes, 7/1; scoping matrix [^12] |
 | 2026-08-12 | Is System Governance a lifecycle phase? | Dropped from the phase list and project scope due to lack of active participation and no reviewable proposal (added pending a pull request on 2026-06-10) | ADLC minutes, 8/12 |
 | 2026-08-12 | Does this lifecycle restate conventional package and dependency supply chain practice? | No. That belongs to the Supply Chain workstream. This paper covers what goes beyond model signing: provenance and trust tiers for models, prompts, tools, and retrieval sources | ADLC minutes, 8/12; section 3.2 |
-| 2026-08-19 | When mapping this lifecycle to the CoSAI Risk Map, widen existing entries or add new ones? | Add new entries, so a control has something specific to attach to. File an RFC or issue before any PR | ADLC minutes, 8/19 |
+| 2026-08-19 | When mapping this lifecycle to the CoSAI Risk Map, widen existing entries or add new ones? | Add new entries, so a control has something specific to attach to. File an RFC or issue before any pull request | ADLC minutes, 8/19 |
 | 2026-08-27 | Does this paper specify containment mechanisms? | No. Containment is a separate Workstream 4 paper. This paper requires that containment posture be decided and verified, and cites that paper for how | WS4 minutes, 8/27; section 2.1 |
-| 2026-09-01 to 09-14 | Is observability a distinct component of an agentic system? | The record is not new: it is the audit record repository the Risk Map already has. What is new is what you do with it: a baseline, drift and anomaly detection, and a response path. That is a control, and it is fail-closed | RFC #175 withdrawn, RFC #195 filed [^11] |
-| 2026-09-09 to 09-14 | Is decommissioning reversible? Does it have modes? | Decommissioning ends the agent's authority to act and is terminal. Anything reversible is a Runtime or Maintenance state. There are no modes; there are organization-defined parameters | ADLC minutes, 9/9; RFC #170 as amended (later superseded by RFC-205 [^10]) |
+| 2026-09-01 to 09-14 | Is observability a distinct component of an agentic system? | The record is not new: it is the audit record repository the Risk Map already has. What is new is what you do with it: a baseline, drift and anomaly detection, and a response path. That is a control, and it is fail-closed | RFC-175 withdrawn, RFC-195 filed [^11] |
+| 2026-09-09 to 09-14 | Is decommissioning reversible? Does it have modes? | Decommissioning ends the agent's authority to act and is terminal. Anything reversible is a runtime or maintenance state. There are no modes; there are organization-defined parameters | ADLC minutes, 9/9; RFC-170 as amended (later superseded by RFC-205 [^10]) |
 | 2026-09-09 | Where does the working group keep its record? | In GitHub. The paper is reviewed on its pull request. Google Docs and Slack are scratch space | ADLC minutes, 9/9 |
 | 2026-11-18 | What is lost at retirement, and should the lifecycle require a handover artifact for it? | Yes, but it is built while the agent runs, not at the end. A retirement readiness record is kept during operation, at a depth the organization sets per agent class. Before retirement closes, capability and data consumers are assessed and what they depend on is handed over, preserved, or replaced. A gap that cannot yet be assessed is an exception with an owner and an expiry; knowledge that can no longer be recovered is closed as a recorded loss | RFC-205, #214 [^10] |
 
@@ -551,7 +551,7 @@ A reader who disagrees with a phase is invited to attack the assumption it deriv
 [^11]: CoSAI WS4. *RFC: Agent Behavioral Monitoring as a CoSAI Risk Map control.* https://github.com/cosai-oasis/ws4-secure-design-agentic-systems/issues/195
 [^12]: CoSAI WS4. *Taxonomy for framing and scoping ADLC during security assessments.* https://github.com/cosai-oasis/ws4-secure-design-agentic-systems/issues/130
 [^13]: CoSAI WS4. *Candidate conformance cases for section 7.4* (RFC-189), revision 4f63db4. https://github.com/cosai-oasis/ws4-secure-design-agentic-systems/tree/4f63db4f33ead48909efe898ebe8ba8f8c665f38/conformance/RFC-189
-[^15]: CoSAI WS2. *AI Shared Responsibility Framework*, May 2026. https://www.coalitionforsecureai.org/wp-content/uploads/2026/05/CoSAI-Shared-Responsibility-Framework.pdf
+[^15]: CoSAI Workstream 2. *AI Shared Responsibility Framework*, May 2026. https://www.coalitionforsecureai.org/wp-content/uploads/2026/05/CoSAI-Shared-Responsibility-Framework.pdf
 [^16]: Meta. *Agents Rule of Two: A Practical Approach to AI Agent Security*, 31 October 2025. https://ai.meta.com/blog/practical-ai-agent-security/
 [^17]: Willison, Simon. *The lethal trifecta for AI agents: private data, untrusted content, and external communication*, 16 June 2025. https://simonwillison.net/2025/Jun/16/the-lethal-trifecta/
 [^18]: CoSAI WS4. *Agent Containment: From Sandboxing to Bounded Authority.* Working draft, revision bc06a60. https://github.com/cosai-oasis/ws4-secure-design-agentic-systems/blob/bc06a60f9506d8f08668d8bd54502286ea350678/whitepapers/agent-containment.md
@@ -580,7 +580,7 @@ A reader who disagrees with a phase is invited to attack the assumption it deriv
 
 - Courtenay Ngo, Microsoft
 
-**ADLC SIG leads**
+**ADLC Special Interest Group (SIG) leads**
 
 - Emrick Donadei, Google
 - Courtenay Ngo, Microsoft
@@ -630,7 +630,7 @@ Participants in the lifecycle work from which this paper is drawn, listed alphab
 - Harish Thanneer
 - Sebastian Wu
 
-**Programme management**
+**Program management**
 
 - Claudia Rauch, OASIS
 
