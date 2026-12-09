@@ -622,7 +622,7 @@ Participants in the lifecycle work from which this paper is drawn, listed alphab
 - Imran Siddique, Microsoft
 - Kapil Singh
 - Akila Srinivasan
-- Bill Stout, ServiceNow
+- Bill Stout
 - Arthit Suriyawongkul
 - Harish Thanneer
 - Sebastian Wu
