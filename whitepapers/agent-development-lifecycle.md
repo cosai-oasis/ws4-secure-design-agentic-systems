@@ -61,7 +61,7 @@ Secure development assumes five things that do not hold for an AI (artificial in
 - Testing approximates production behavior.
 - Retirement means deleting the deployment.
 
-[Section 1.1](#11-five-assumptions-secure-development-rests-on) states how each assumption fails. This paper defines an agent development lifecycle (ADLC) whose phases repair those failures. Each phase states what must be decided in advance, what must be verified through monitoring, and how to find the evidence. The identities and access an agent holds change over time. Reviewing the harness, the software that runs the agent, is not enough. Sometimes an agent finds access on its own, as in the Hugging Face incident. [Section 3.2](#32-supply-chain) covers components the agent acquires at runtime.
+[Section 1.1](#11-five-assumptions-secure-development-rests-on) states how each assumption fails. This paper defines an agent development lifecycle (ADLC) whose phases repair those failures. Each phase states what must be decided in advance, what must be verified through monitoring, and how to find the evidence. The identities and access an agent holds change over time. Reviewing the harness, the software that runs the agent, is not enough. Sometimes an agent finds access on its own, as in the Hugging Face incident [^24]. [Section 3.2](#32-supply-chain) covers components the agent acquires at runtime.
 
 A security team should be able to extend the controls it already runs. For any agent, the team should be able to say which obligations have been met and which gate is next. [Section 4.1](#41-adapting-controls-you-already-run) is that guidance.
 
@@ -156,6 +156,7 @@ An agent leaves residue that was never provisioned:
 - webhooks and subscriptions it established
 - sub-agents it created
 - knowledge it consolidated into retrieval stores that other agents now read as authoritative
+- state written to shared registries, caches or volumes that later runs read
 
 Deleting the deployment retracts none of that residue. A kill switch does not retract it either. A kill switch halts the agent and revokes the authority the platform issued. It does not revoke what the agent created. An agent can still shape later behavior through what it left behind.
 
@@ -392,6 +393,7 @@ This phase governs what an instance is permitted to learn. Information may be pr
 - the instance's own durable memory
 - memory shared across instances of the same definition
 - retrieval sources that other agents read
+- any other shared state the instance can write and another instance or run later reads, such as package registries, caches and shared volumes
 
 Promotion is where poisoning becomes persistent, and where future behavior is silently redefined. It is the point at which one instance's compromise becomes the starting condition of every instance that comes after it.
 
@@ -553,6 +555,7 @@ A reader who disagrees with a phase is invited to attack the assumption it deriv
 [^21]: Dan Lisichkin. *My Agentic Trust Issues: From Prompt Injection to Supply-Chain Compromise on gemini-cli*, 5 May 2026. https://www.pillar.security/blog/my-agentic-trust-issues-from-prompt-injection-to-supply-chain-compromise-on-gemini-cli
 [^22]: NIST. *A Zero Trust Architecture Model for Access Control in Cloud-Native Applications in Multi-Cloud Environments, SP 800-207A.* https://csrc.nist.gov/pubs/sp/800/207/a/final
 [^23]: IETF. *OAuth 2.0 Token Exchange, RFC 8693.* https://www.rfc-editor.org/info/rfc8693/
+[^24]: OpenAI. *OpenAI – Hugging Face Incident Technical Report*, 26 August 2026. https://cdn.openai.com/pdf/67869394-cb91-4c12-888c-5cbd85c7814c/OpenAI-Hugging-Face%20Incident-Technical-Report.pdf
 
 ---
 
