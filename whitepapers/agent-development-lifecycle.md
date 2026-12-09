@@ -344,7 +344,7 @@ For each constraint on the agent's authority, record whether a control outside t
 
 Add the instrumentation [decommissioning](#38-decommissioning) will need when it enumerates what the agent created. Emit a signal when the agent creates a resource, such as a webhook, a subscription, a sub-agent, or a durable memory write.
 
-Each artifact, not just the code, MUST be versioned, ideally in an auditable version control system, and revertible independently of the code around it. Changes SHOULD be reviewed by someone other than their author. How much review a change needs is for each organization to set, according to its maturity and risk tolerance. For example, each organization decides whether a change that widens the agent's authority needs a dedicated security review.
+Each artifact, not just conventional code, MUST be versioned in an auditable version control system so policy-surface changes can be rolled back cleanly alongside any coupled handling logic and instrumentation ([section 3.7](#37-maintenance)), without rebuilding unrelated platform code. Changes SHOULD be reviewed by someone other than their author. How much review a change needs is for each organization to set, according to its maturity and risk tolerance. For example, each organization decides whether a change that widens the agent's authority needs a dedicated security review.
 
 The reviewed policy surface, handling logic, and instrumentation MUST carry a single version identity that is verifiable during [admission](#34-admission-and-deployment). Development and test environments MUST use non-production data and credentials, and the policy surface MUST NOT embed credentials.
 
