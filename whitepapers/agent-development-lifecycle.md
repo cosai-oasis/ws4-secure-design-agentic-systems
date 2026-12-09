@@ -288,7 +288,7 @@ Two practical rules run through the model. The model can be wrong, or be steered
 
 Each scenario records how harm could happen, what access it needs, the assets, the impact, and its priority. Link the scenario to the decision it threatens and to the planned treatment. For each control requirement, name the owner, the gate that verifies the control, and the evidence that gate takes. At this phase, every control is still a plan. Record the risk you expect to remain, and who has to accept it. The owner accepts residual risk at admission, and does so on evidence. Later gates use the model. They do not restate it. [Admission](#34-admission-and-deployment) verifies the controls and records the behavioral baseline. [Runtime](#35-runtime) ties monitoring to the scenarios. [Maintenance](#37-maintenance) reopens the model when something material changes, including a change upstream.
 
-**Gate.** The accountable owner approves the design record and the threat model before procurement or implementation starts. Both are versioned, reviewed by someone other than their author, and kept where every later gate can read them, under the same change control as the policy surface. Admission checks that the approval came first.
+**Gate.** Procurement and implementation do not start without a versioned design record and threat model reviewed by someone other than their author and approved by the accountable owner. Both are kept where every later gate can read them, under the same change control as the policy surface. Admission blocks deployment if approval is missing or post-dates procurement or implementation.
 
 ### 3.2 Supply chain
 
@@ -320,7 +320,7 @@ Where an agent can acquire tools or other components at runtime, the design must
 > [!NOTE]
 > Detailed guidance on artifact integrity, provenance, and attestation for models, datasets, and training artifacts is the subject of CoSAI Workstream 1 [^25] [^26]. General supply chain risk management practice is covered by NIST SP 800-161 [^27]. This paper does not restate either.
 
-**Gate.** Every component the agent depends on, including non-conventional dependencies listed above, is inventoried with an owner, with its provenance verified or the gap recorded, and with an assigned trust tier.
+**Gate.** No external component enters development, admission, or runtime acquisition without a complete inventory entry. Each entry records an owner, source, version identity (pinned or floating, with supplier change-notice terms if floating), verified provenance or a recorded gap with compensating controls, and an assigned trust tier.
 
 ### 3.3 Development
 
@@ -348,7 +348,7 @@ Each artifact, not just the code, MUST be versioned, ideally in an auditable ver
 
 The reviewed policy surface, handling logic, and instrumentation MUST carry a single version identity that is verifiable during [admission](#34-admission-and-deployment). Development and test environments MUST use non-production data and credentials, and the policy surface MUST NOT embed credentials.
 
-**Gate.** The policy surface is under change control at parity with code, and a reviewer can answer what authority the agent holds, and why, by reading it. Each reviewed revision is identifiable for [admission](#34-admission-and-deployment).
+**Gate.** No revision enters [admission](#34-admission-and-deployment) unless the full policy surface is under change control at parity with code and embeds no credentials. Every constraint must trace to a design-record decision identifier and name its enforcement mechanism, and the reviewed policy surface, handling logic, and instrumentation must carry a single verifiable version identity.
 
 ### 3.4 Admission and deployment
 
@@ -358,19 +358,22 @@ This is the strongest gate in the lifecycle. It turns the earlier work into a de
 
 Implement:
 
-- Establish the agent's identity and bind it to the constraints set at design time.
-- Register the agent with the identity provider.
-- Verify that the deployed components are mutually consistent, so the instructions, handling logic, and instrumentation come from the same reviewed revision.
-- Run adversarial tests against known agent failure modes.
-- Record the behavioral baseline that runtime will be compared against.
+- Establish the agent's identity, bind it to the constraints set at design time, and register it with the identity provider and the runtime-queryable owner inventory ([section 2.4](#24-every-agent-has-an-accountable-owner)).
+- Run adversarial tests against known agent failure modes and the threat-model scenarios ([section 3.1](#31-scoping-and-design)).
+- Record and approve the behavioral baseline that runtime will be compared against.
 
 Verify:
 
-- The identity provider issues the agent's credentials and will validate them.
+- An approved, independently reviewed design record and threat model exist, and approval preceded procurement or implementation ([section 3.1](#31-scoping-and-design)).
+- The deployed policy surface, handling logic, and instrumentation carry the same reviewed version identity ([section 3.3](#33-development)), and tool permissions and human-approval conditions match the design record ([section 2.2](#22-design-time-is-inside-the-process)).
+- The containment posture decided at design time is enforced outside the agent ([section 2.2](#22-design-time-is-inside-the-process)).
+- The identity provider issues the agent's credentials, validates them, and ties issuance and renewal to an active accountable owner ([section 2.4](#24-every-agent-has-an-accountable-owner)).
+- Every external dependency has passed supply chain review, and any platform evidence gap is closed by compensating controls recorded against its trust tier ([section 2.3](#23-the-agent-instance-is-the-unit-of-scope), [section 3.2](#32-supply-chain)).
 - Serving, storage, and orchestration platforms meet the requirements the agent's design depends on.
 - Audit logging is in place, and the logs reach a destination that somebody reads.
 - No credential the agent can use is shared with another workload.
-- The audit record for a consequential test action identifies the admitted instance, including when the downstream service uses a shared credential.
+- The audit record for a consequential test action identifies the admitted instance, including when a downstream service calls a backend resource using its own shared service credential that the agent itself cannot use.
+- The accountable owner records acceptance of residual risk on the admission evidence ([section 2.4](#24-every-agent-has-an-accountable-owner), [section 3.1](#31-scoping-and-design)).
 
 **Gate.** Any unmet prerequisite blocks deployment. This is where the implement-and-verify distinction from section 2.3 becomes binding. A gate that cannot block is a report.
 
@@ -421,7 +424,7 @@ Changes to a live agent re-enter review rather than accumulating. Treat a change
 
 Upstream change is the harder half. A model updated behind an API, a patched framework, or a tool whose contract changed: the deploying organization did not start these changes, and each one can change how the agent behaves. Maintenance is the phase that notices.
 
-**Gate.** No change to the policy surface, and no change to a prerequisite, reaches production without re-baselining behavior.
+**Gate.** No organization-initiated change to the policy surface or a prerequisite reaches production without behavioral regression testing, re-baselining, and renewed approval. When an upstream dependency change or accumulated durable memory ([section 3.6](#36-reflection-and-knowledge-consolidation)) is detected in production, continued operation beyond the organization's response window is blocked (via suspension, fallback, or quarantine) until re-baselining and renewed approval pass.
 
 ### 3.8 Decommissioning
 
@@ -647,7 +650,7 @@ Participants in the lifecycle work from which this paper is drawn, listed alphab
 | 4 | Admission and deployment | Identity bound, prerequisites verified, baseline recorded. Unmet prerequisites block deployment |
 | 5 | Runtime | Continuous enforcement, evidence, and demonstrated intervention capability. A halted instance resumes only on a recorded approval and passing admission checks |
 | 6 | Reflection and knowledge consolidation | Nothing becomes durable without provenance and a policy check made outside the proposing context. Everything derived from a source can be traced and purged |
-| 7 | Maintenance | No change to the policy surface or a prerequisite reaches production without re-baselining |
+| 7 | Maintenance | No organization-initiated change to the policy surface or a prerequisite reaches production without regression testing, re-baselining, and renewed approval. Upstream changes or accumulated memory detected in production block continued operation past the response window until re-baselining and renewed approval pass |
 | 8 | Decommissioning | Teardown evidenced, not asserted; terminal state and its effective time published once exit conditions verify (unresolved cases stay `pending`) |
 
 ---
