@@ -435,12 +435,12 @@ Decommissioning ends an admitted agent entity's authority to act (and, when reti
 Every decommissioning does the same things, whatever retention rules the organization uses:
 
 - Record who requested retirement, who approved it, and why.
-- Freeze inbound invocation.
-- Revoke authenticators, and tombstone the identifier (mark it permanently retired). Do not delete the identifier. A deleted identifier breaks replay detection.
+- Stop new calls and credential renewal, and settle in-flight work (using a pre-set bounded drain window for planned retirement where policy permits, never for an incident; any remaining workflow is completed, checkpointed, reassigned under a new grant, compensated, or stopped).
+- Revoke authenticators and direct service grants, invalidate renewal paths, and keep a retired-identity record (a non-operational record of the retired identity). Do not delete or reissue the identifier; keeping the retired-identity record prevents silent reuse and supports historical verification.
 - End all delegated authority derived through the agent across its descendants, whether delegated directly or through intermediaries. For chain-verifiable credentials, revoking the ancestor invalidates the entire chain even for unenumerated descendants; for opaque credentials, use issuer-side revocation or another effective enforcement path. Enumerate descendants for cleanup and evidence, and never re-parent a continuing descendant onto a new parent. A descendant that continues does so only under new, independent grants from a currently authorized principal.
 - Enumerate discovered assets and operational residue (such as webhooks, schedules, callbacks, tool bindings, and service accounts), recording discovery scope and known gaps. Revoke or disable operational residue, and give each discovered asset an authorized, verified disposition: deleted, cryptographically shredded, archived or retained until a date, retained under a named hold, handed over, or recorded as abandoned. For shared stores, revoke the agent's grant and disposition its contributions (retain, flag provenance, or quarantine or purge by provenance) rather than the store itself.
 - Store the disposition receipt before publishing the terminal state. At a minimum, the receipt records the entity, decision, timing, final or pending status (plus publication time once published), discovery scope, and known gaps. It also records authority revocation and verification results, each asset's disposition and evidence, dependencies and handover, in-flight work outcomes, and any exceptions with an owner, compensating control, and review or expiry date.
-- Publish the terminal state and its effective time where a relying party can reach them without the retiring operator's help, only after every exit condition is verified. While any exit condition remains unverified, keep the agent `pending` and do not publish a terminal status.
+- Publish the retired-identity record, terminal state, and effective time where a relying party can reach them without the retiring operator's help, only after every exit condition is verified. While any exit condition remains unverified, keep the agent `pending` and do not publish a terminal status.
 
 What varies is set by organization-defined parameters, in the way NIST SP 800-53 leaves parameters to the implementer [^9]:
 
@@ -449,7 +449,7 @@ What varies is set by organization-defined parameters, in the way NIST SP 800-53
 - how each store is disposed of
 - how long held assets are kept
 - which sanitization technique applies
-- how long the tombstoned identifier is retained
+- how long the retired-identity record is retained
 - which archived artifacts may enter a later Admission
 
 Archiving one agent's traces and purging that same agent's tool grants is a valid combination.
