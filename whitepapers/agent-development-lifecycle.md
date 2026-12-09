@@ -382,7 +382,7 @@ Verification continues after admission. A prerequisite that passed at admission 
 
 Observed effects are evidence only inside their recorded coverage. A monitor that attached after a call, was paused, or could not see a channel leaves a gap. A gap cannot establish that nothing happened inside it. The portable result for that check keeps `not_established` (containment paper [^18], section 7.4, clause C7) with its reason and the named gap, such as the interval between the call and the observer attaching. Do not fold that result into a pass. The candidate conformance cases for Request for Comments (RFC) 189 [^13] include this case.
 
-**Gate.** The runtime gate is continuous. An agent that operates without enforcement, evidence, and an intervention capability has left the lifecycle, rather than moved through it. Report a gap in the evidence as `not_established` for that gap, never as clean.
+**Gate.** The runtime gate is continuous. An agent that operates without enforcement, evidence, and an intervention capability has left the lifecycle, rather than moved through it. Report a gap in the evidence as `not_established` for that gap, never as clean. An instance halted by an intervention resumes only after a named approver records the decision and the admission checks covering the incident's paths pass again.
 
 ### 3.6 Reflection and knowledge consolidation
 
@@ -640,7 +640,7 @@ Participants in the lifecycle work from which this paper is drawn, listed alphab
 | 2 | Supply chain | Every component inventoried, with known provenance and an assigned trust tier |
 | 3 | Development | Policy surface under change control at parity with code |
 | 4 | Admission and deployment | Identity bound, prerequisites verified, baseline recorded. Unmet prerequisites block deployment |
-| 5 | Runtime | Continuous enforcement, evidence, and demonstrated intervention capability |
+| 5 | Runtime | Continuous enforcement, evidence, and demonstrated intervention capability. A halted instance resumes only on a recorded approval and passing admission checks |
 | 6 | Reflection and knowledge consolidation | Nothing becomes durable without provenance and a policy check made outside the proposing context. Everything derived from a source can be traced and purged |
 | 7 | Maintenance | No change to the policy surface or a prerequisite reaches production without re-baselining |
 | 8 | Decommissioning | Teardown evidenced, not asserted; terminal state and its effective time published |
