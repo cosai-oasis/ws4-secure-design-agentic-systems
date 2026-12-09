@@ -501,7 +501,7 @@ This paper is meant to carry the working group's opinions, not only a survey of 
 
 A position is a claim the group has argued and settled, at least for now. It enters the table only with a date and a source. The source is a meeting whose minutes record the claim, or a GitHub thread where the group reached it. A position can be reopened. When that happens, the old row stays, and a new row supersedes it. The paper keeps the history of what the group used to think, and why it changed.
 
-The group produces positions in two ways. Some come out of ordinary work, such as an RFC review that converges. Others come from a deliberate exercise. A meeting opens with a short review of one influential paper or post. The presenter states one claim from it to argue with, and the room argues. Each such session ends with a position the group writes here, or with an explicit decision to decline. A position nobody writes down did not happen.
+Positions come out of the group's ordinary work, such as an RFC review that converges. A position nobody writes down did not happen.
 
 ### 6.2 Positions taken
 
@@ -516,7 +516,6 @@ The group produces positions in two ways. Some come out of ordinary work, such a
 | 2026-09-09 to 09-14 | Is decommissioning reversible? Does it have modes? | Decommissioning ends the agent's authority to act and is terminal. Anything reversible is a Runtime or Maintenance state. There are no modes; there are organization-defined parameters | ADLC minutes, 9/9; RFC #170 as amended (later superseded by RFC-205 [^10]) |
 | 2026-09-09 | Where does the working group keep its record? | In GitHub. The paper is reviewed on its pull request. Google Docs and Slack are scratch space | ADLC minutes, 9/9 |
 | 2026-11-18 | What is lost at retirement, and should the lifecycle require a handover artifact for it? | Yes, but it is built while the agent runs, not at the end. A retirement readiness record is kept during operation, at a depth the organization sets per agent class. Before retirement closes, capability and data consumers are assessed and what they depend on is handed over, preserved, or replaced. A gap that cannot yet be assessed is an exception with an owner and an expiry; knowledge that can no longer be recovered is closed as a recorded loss | RFC-205, #214 [^10] |
-| *planned* | Is the harness, rather than the model, where an agent's behavior is determined and changed? If so, do Maintenance and Reflection carry more weight than section 3 gives them? | *To be argued. First paper-review session, scheduled for 2026-09-23, on Weng's harness engineering post [^14]* | |
 
 ---
 
@@ -545,7 +544,6 @@ A reader who disagrees with a phase is invited to attack the assumption it deriv
 [^11]: CoSAI WS4. *RFC: Agent Behavioral Monitoring as a CoSAI Risk Map control.* https://github.com/cosai-oasis/ws4-secure-design-agentic-systems/issues/195
 [^12]: CoSAI WS4. *Taxonomy for framing and scoping ADLC during security assessments.* https://github.com/cosai-oasis/ws4-secure-design-agentic-systems/issues/130
 [^13]: CoSAI WS4. *Candidate conformance cases for section 7.4* (RFC-189), revision 4f63db4. https://github.com/cosai-oasis/ws4-secure-design-agentic-systems/tree/4f63db4f33ead48909efe898ebe8ba8f8c665f38/conformance/RFC-189
-[^14]: Weng, Lilian. *Harness Engineering for Self-Improvement*, 4 July 2026. https://lilianweng.github.io/posts/2026-07-04-harness/
 [^15]: CoSAI WS2. *AI Shared Responsibility Framework*, May 2026. https://www.coalitionforsecureai.org/wp-content/uploads/2026/05/CoSAI-Shared-Responsibility-Framework.pdf
 [^16]: Meta. *Agents Rule of Two: A Practical Approach to AI Agent Security*, 31 October 2025. https://ai.meta.com/blog/practical-ai-agent-security/
 [^17]: Willison, Simon. *The lethal trifecta for AI agents: private data, untrusted content, and external communication*, 16 June 2025. https://simonwillison.net/2025/Jun/16/the-lethal-trifecta/
