@@ -111,7 +111,7 @@ An agent's behavior is set at runtime. The same objective can produce different 
 
 The same artifact, deployed unchanged, can behave differently this week than last. The corpus it retrieves may have changed. Or the provider may have updated the model behind an application programming interface (API). Build-time assurance does not transfer to runtime.
 
-**Consequence.** Security assurance is the ongoing verification that an agent still meets its security requirements. It must extend beyond build and deployment into runtime, where the agent makes decisions, invokes tools, and interacts with other systems. These activities must be continuously governed, monitored, and constrained by enforceable security controls, starting at admission.
+**Consequence.** Security assurance cannot stop at build or deployment. Enforceable controls must govern, monitor, and constrain the agent from admission through runtime, where it makes decisions and invokes tools.
 
 #### 1.1.2 The reviewable artifact is the code
 
@@ -139,7 +139,7 @@ Agentic systems add a harder problem. Authority, meaning identity and authorizat
 
 #### 1.1.4 Testing approximates production behavior
 
-Traditional software testing assumes that the implementation stays steady under stated conditions, and that observed behavior offers sufficient insight into how the system will perform in production under similar conditions. The same input takes the same path and returns the same result.
+Traditional software testing assumes the implementation stays steady, so test behavior predicts production behavior under similar conditions. The same input takes the same path and returns the same result.
 
 For a non-deterministic system that consumes untrusted input, a passing test shows that the system behaved acceptably on the inputs that were sampled. That is evidence that a specific failure was absent. It is not evidence that a property is present. Adversarial input is drawn, by construction, from the part of the distribution a test suite does not sample. The agent's own variability means an identical input may not reproduce the tested path.
 
@@ -172,13 +172,13 @@ Short names in the table: NIST (National Institute of Standards and Technology),
 |---|---|---|
 | NIST SSDF, SP 800-218 [^1] | Practice groups spanning prepare, protect, produce, and respond; a strong baseline for phase alignment | Encodes assumptions 1 and 2: the artifact is code, and its behavior is settled at build |
 | NIST SP 800-218A [^2] | Extends secure development practice to model development, including provenance and tuning | Takes the model as subject. The agent that consumes the model is out of frame |
-| OWASP SAMM [^3] | Organization-level maturity model for assurance activities | Organizationally oriented; offers no agent-specific assurance activities to mature |
-| OWASP LLM Top 10 and Agentic Security Initiative [^4] | Concrete agent-relevant failure modes, including prompt injection and excessive agency | A risk enumeration rather than a lifecycle. Says what goes wrong, not at which gate it is prevented |
-| CIS AI Agent Companion Guide [^5] | Architectural decomposition of an agent into layers, with control mapping | Architectural rather than temporal. Answers *what are the parts*, not *when is each obligation met* |
+| OWASP SAMM [^3] | Organization-level maturity model for assurance activities | Focused on the organization; has no agent-specific assurance activities to mature |
+| OWASP LLM Top 10 and Agentic Security Initiative [^4] | Concrete agent-relevant failure modes, including prompt injection and excessive agency | Lists risks without defining a lifecycle. Says what goes wrong, not which gate prevents it |
+| CIS AI Agent Companion Guide [^5] | Breaks an agent into architectural layers and maps controls to them | Static architecture, not a sequence of phases. Answers *what are the parts*, not *when is each obligation met* |
 | NIST SP 800-207A [^22] | Zero trust access control for cloud-native applications: unique, cryptographically verifiable identities for services and non-human workloads, such as SPIFFE IDs or JWTs, instead of network location | Takes the workload as subject. Gives an agent an identity, but not the delegation chain it acts through or the lifecycle of its grants |
 | IETF RFC 8693, OAuth 2.0 Token Exchange [^23] | A standard way to exchange tokens across a delegation, recording both the subject and the actor acting for it | A protocol, not a lifecycle. Carries delegated authority across hops, but does not govern when an agent's grants are approved, reviewed, or retired |
-| ISO/IEC 42001 [^6] | Management system requirements for AI at organizational level | Governance altitude; does not reach engineering-phase gates |
-| Vendor AI-native development playbooks [^7] | The most operationally concrete material available: policy expressed as version-controlled configuration, an identity for the agent distinct from the engineer who triggered it, and tiered autonomy with explicit human authorization at the production gate | Take the agent as instrument rather than artifact. No provenance or trust-tier gate on the models and tools the agent consumes, and no treatment of retirement |
+| ISO/IEC 42001 [^6] | Management system requirements for AI at the organizational level | Stops at governance; does not reach engineering-phase gates |
+| Vendor AI-native development playbooks [^7] | The most operationally concrete material available: policy expressed as version-controlled configuration, an identity for the agent distinct from the engineer who triggered it, and tiered autonomy with explicit human authorization at the production gate | Treat the agent as an instrument, not as the artifact being shipped. No provenance or trust-tier gate on the models and tools the agent consumes, and no treatment of retirement |
 
 Three patterns follow.
 
@@ -294,7 +294,7 @@ Each scenario records how harm could happen, what access it needs, the assets, t
 
 *Repairs assumptions 1 and 2.*
 
-Supply chain is not always treated as its own lifecycle phase. This paper includes it because a secure development lifecycle depends on it. Supply chain attacks remain a primary attack surface for traditional development and for AI and agentic development [^21].
+Supply chain is not always treated as its own lifecycle phase. This paper includes it because supply chain attacks hit traditional, AI, and agentic software alike. In an agentic workflow, prompt injection can also escalate into a repository supply-chain compromise, as in the gemini-cli triage workflow vulnerability [^21].
 
 This phase establishes provenance and trust for each external component the agent incorporates:
 
@@ -307,11 +307,11 @@ This phase establishes provenance and trust for each external component the agen
 
 Most of these components can carry or emit content the agent could treat as instructions. Examples are tool descriptions, retrieved content, and the outputs of other agents. For such a component, ask two questions. Is the component authentic? And how much authority may its content exert over the behavior of the agent under development?
 
-Every such external component MUST be inventoried with, at a minimum, an accountable owner, its source, and its version identity. Record whether each version is pinned or floating. A floating version can change without the deploying organization starting the change, for example a model behind a provider-managed alias or a generic API endpoint. For any floating component, record who controls changes to it and what notice the supplier commits to give before a change. That notice is what triggers re-baselining in [maintenance](#37-maintenance).
+Every such external component must be inventoried with, at a minimum, an accountable owner, its source, and its version identity. Record whether each version is pinned or floating. A floating version can change without the deploying organization starting the change, for example a model behind a provider-managed alias or a generic API endpoint. For any floating component, record who controls changes to it and what notice the supplier commits to give before a change. That notice is what triggers re-baselining in [maintenance](#37-maintenance).
 
 Do three further things:
 
-- Verify each component's origin and integrity to the extent its supplier makes verification possible, and record the evidence. If a component cannot be inspected, obtain and record supplier-provided evidence and the [platform verification](#23-the-agent-instance-is-the-unit-of-scope) described in section 2.3. Record this gap in the exit gate documentation.
+- Verify each component's origin and integrity as far as the supplier allows, and record the evidence. If a component cannot be inspected, collect supplier-provided evidence, run the [platform verification](#23-the-agent-instance-is-the-unit-of-scope) in section 2.3, and record the inspection gap at the gate.
 - Assign each component a trust tier. A named owner assigns the tier and states what authority the component's content may influence. If provenance could not be verified, the tier reflects that. Re-evaluate the tier when the supplier, the version, or the evidence changes.
 - Test each component's behavior for this application, and record the results. The results feed the behavioral baseline recorded at [admission](#34-admission-and-deployment). A component's suitability is a question about this use, not a general property of the component.
 
@@ -335,18 +335,18 @@ Author the policy surface as a first-class artifact. Define:
 - the conditions that trigger human approval
 - instrumentation that will make runtime behavior observable
 
-System instructions MUST be written on the assumption that untrusted content will attempt to override them during runtime.
+Write system instructions assuming untrusted content will attempt to override them, and enforce every hard authority boundary outside the model rather than in prose alone ([section 3.1](#31-scoping-and-design)).
 
 > [!NOTE]
-> No single method fully defends against prompt injection. A defense-in-depth strategy minimizes the risk and the impact of a successful prompt injection. That strategy uses system-prompt techniques, tool permissions, and the other mechanisms listed above, among other measures.
+> No single method fully defends against prompt injection. A defense-in-depth strategy minimizes the risk and the impact of a successful prompt injection. That strategy combines system-prompt techniques, tool permissions, the other mechanisms listed above, and additional safeguards.
 
 For each constraint on the agent's authority, record whether a control outside the model enforces it, or whether it depends on the model following the prose. Trace each element of the policy surface to a decision recorded in [scoping and design](#31-scoping-and-design). For example, trace a tool permission to a permitted goal, and an approval condition to the blast radius analysis.
 
 Add the instrumentation [decommissioning](#38-decommissioning) will need when it enumerates what the agent created. Emit a signal when the agent creates a resource, such as a webhook, a subscription, a sub-agent, or a durable memory write.
 
-Each artifact, not just conventional code, MUST be versioned in an auditable version control system so policy-surface changes can be rolled back cleanly alongside any coupled handling logic and instrumentation ([section 3.7](#37-maintenance)), without rebuilding unrelated platform code. Changes SHOULD be reviewed by someone other than their author. How much review a change needs is for each organization to set, according to its maturity and risk tolerance. For example, each organization decides whether a change that widens the agent's authority needs a dedicated security review.
+Each artifact, not just conventional code, must be versioned in an auditable version control system so policy-surface changes can be rolled back cleanly alongside any coupled handling logic and instrumentation ([section 3.7](#37-maintenance)), without rebuilding unrelated platform code. Changes are reviewed by someone other than their author; the organization sets the review depth according to its maturity and risk tolerance, such as requiring a dedicated security review when a change widens the agent's authority.
 
-The reviewed policy surface, handling logic, and instrumentation MUST carry a single version identity that is verifiable during [admission](#34-admission-and-deployment). Development and test environments MUST use non-production data and credentials, and the policy surface MUST NOT embed credentials.
+The reviewed policy surface, handling logic, and instrumentation must carry a single version identity that is verifiable during [admission](#34-admission-and-deployment). Development and test environments must use non-production data and credentials (verified through environment isolation and secret scanning), and the policy surface must not embed credentials.
 
 **Gate.** No revision enters [admission](#34-admission-and-deployment) unless the full policy surface is under change control at parity with code and embeds no credentials. Every constraint must trace to a design-record decision identifier and name its enforcement mechanism, and the reviewed policy surface, handling logic, and instrumentation must carry a single verifiable version identity.
 
@@ -381,9 +381,9 @@ Verify:
 
 *Repairs assumptions 1, 3, and 4.*
 
-Enforce, continuously, what admission verified once. The agent presents its identity for each consequential action. Evaluate policy at the point of tool invocation. Do not assume the policy from deployment. Input and output handling apply their filters against live traffic. Record decision traces at a fidelity sufficient to reconstruct why an action was taken. Compare live behavior against the recorded baseline. If required monitoring is missing, stale, or unread, the monitoring control raises an alert. A separate control decides whether affected actions may continue. An intervention capability exists, and it has been exercised rather than merely configured. In the CoSAI Risk Map [^8], the record is the audit record repository. The comparison and its alert are a control [^11]. The response belongs to other controls (section 5, question 2).
+Continuously enforce what admission verified once. The agent presents its identity for each consequential action. Evaluate policy at the point of tool invocation. Do not assume the policy from deployment. Input and output handling apply their filters against live traffic. Record decision traces in enough detail to reconstruct why an action was taken. Compare live behavior against the recorded baseline. If required monitoring is missing, stale, or unread, the monitoring control raises an alert. A separate control decides whether affected actions may continue. Maintain an intervention capability and test it, not just configure it. In the CoSAI Risk Map [^8], the record is the audit record repository. The comparison and its alert are a control [^11]. The response belongs to other controls (section 5, question 2).
 
-Verification continues after admission. A prerequisite that passed at admission can regress. A platform that stops meeting a requirement should surface as an alert rather than as an incident.
+Verification continues after admission. A prerequisite that passed at admission can regress. When a platform stops meeting a requirement, that failure should surface as an alert, not an incident.
 
 Observed effects are evidence only inside their recorded coverage. A monitor that attached after a call, was paused, or could not see a channel leaves a gap. A gap cannot establish that nothing happened inside it. The portable result for that check keeps `not_established` (containment paper [^18], section 7.4, clause C7) with its reason and the named gap, such as the interval between the call and the observer attaching. Do not fold that result into a pass. The candidate conformance cases for RFC-189 [^13] include this case.
 
@@ -454,7 +454,7 @@ What varies is set by organization-defined parameters, in the way NIST SP 800-53
 
 Archiving one agent's traces and purging that same agent's tool grants is a valid combination.
 
-Two losses are easy to miss. Other systems and people may have come to depend on capabilities the agent was never documented as providing. The agent may hold knowledge that exists nowhere else. RFC-205 [^10] keeps a retirement readiness record while the agent runs. Before retirement closes, assess capability and data consumers and record the disposition of the knowledge or capability they depend on. If the assessment cannot be completed, record the gap, its owner, and its expiry. Retirement may close with that gap only under an approved exception and only once the agent's authority has ended. Record any unrecoverable loss and what, if anything, replaces it. Decommissioning can also be imposed, as when an upstream provider disappears or a dependency breaks. The steps above still apply, after preserving volatile state and evidence that teardown would erase. When a required confirmation cannot be obtained, such as when descendant revocation cannot be checked, the agent remains `pending` rather than closed. The receipt records the exception, its owner, compensating controls, and a review or expiry date, and never treats an unverified result as confirmed.
+Two losses are easy to miss. Other systems and people may have come to depend on capabilities the agent was never documented as providing. The agent may hold knowledge that exists nowhere else. Under RFC-205 [^10], the organization keeps a retirement readiness record while the agent runs. Before retirement closes, assess capability and data consumers and record the disposition of the knowledge or capability they depend on. If the assessment cannot be completed, record the gap, its owner, and its expiry. Retirement may close with that gap only under an approved exception and only once the agent's authority has ended. Record any unrecoverable loss and what, if anything, replaces it. Decommissioning can also be imposed, as when an upstream provider disappears or a dependency breaks. The steps above still apply, after preserving volatile state and evidence that teardown would erase. When a required confirmation cannot be obtained, such as when descendant revocation cannot be checked, the agent remains `pending` rather than closed. The receipt records the exception, its owner, compensating controls, and a review or expiry date, and never treats an unverified result as confirmed.
 
 **Gate.** Teardown is evidenced rather than asserted. A decommissioning that cannot show what was revoked, what was retained, and when authority ended has not completed. A verifier examining a past record signed by this identity must obtain the published terminal state and effective time, then use trustworthy production-time evidence to place the record before or after retirement. If its production time cannot be established, the verifier returns `indeterminate` (RFC-205 [^10]), never "valid because the signature verifies" and never "before".
 
@@ -490,7 +490,7 @@ No assumption is repaired by a single phase. A gate is only as good as the evide
 
 ## 5. Open questions
 
-The questions below are unsettled. They are the working group's agenda. The paper does not treat them as closed. Three questions from earlier drafts have been answered and moved to section 6: whether observability is a distinct concern, whether retirement has modes, and what is lost at retirement.
+These questions are the working group's active agenda. Three questions from earlier drafts have been answered and moved to section 6: whether observability is a distinct concern, whether retirement has modes, and what is lost at retirement.
 
 1. **Scoping by deployment pattern.** Should lifecycle obligations change with how autonomous a deployment is? The range runs from a model that answers questions, to a model that calls tools, to a single agent, to an agent that coordinates other agents, to an agent that composes its own network. If the obligations change, does low autonomy reduce the obligations themselves, or only the effort of meeting them? A scoping matrix along these lines was proposed in June [^12]. The group's only position so far is that any such matrix is a set of example patterns, not a universal decomposition.
 
@@ -557,7 +557,7 @@ A reader who disagrees with a phase is invited to attack the assumption it deriv
 [^18]: CoSAI WS4. *Agent Containment: From Sandboxing to Bounded Authority.* Working draft, revision bc06a60. https://github.com/cosai-oasis/ws4-secure-design-agentic-systems/blob/bc06a60f9506d8f08668d8bd54502286ea350678/whitepapers/agent-containment.md
 [^19]: CoSAI. *Control: Fail-Closed Agent Authorization.* Proposed Risk Map control, secure-ai-tooling issue #603, 19 October 2026. https://github.com/cosai-oasis/secure-ai-tooling/issues/603
 [^20]: Paz, Nir, Mike Beiter, and Yu-Cheng Liang (NVIDIA). *ODIS - Open Delegation & Identity Standard*, unapproved contributor draft (no OASIS or CoSAI approval status), section 3 (revision 5ccbee6). https://github.com/cosai-oasis/ws4-odis/blob/5ccbee6f8f13ee88474cc908ddb23b82d2a59a02/RFCs/ODIS.md#3-architectural-model--the-three-layers
-[^21]: Dan Lisichkin. *My Agentic Trust Issues: From Prompt Injection to Supply-Chain Compromise on gemini-cli*, 5 May 2026. https://www.pillar.security/blog/my-agentic-trust-issues-from-prompt-injection-to-supply-chain-compromise-on-gemini-cli
+[^21]: Lisichkin, Dan (Pillar Security). *My Agentic Trust Issues: From Prompt Injection to Supply-Chain Compromise on gemini-cli*, 5 May 2026. https://www.pillar.security/blog/my-agentic-trust-issues-from-prompt-injection-to-supply-chain-compromise-on-gemini-cli
 [^22]: NIST. *A Zero Trust Architecture Model for Access Control in Cloud-Native Applications in Multi-Cloud Environments, SP 800-207A.* https://csrc.nist.gov/pubs/sp/800/207/a/final
 [^23]: IETF. *OAuth 2.0 Token Exchange, RFC 8693.* https://www.rfc-editor.org/info/rfc8693/
 [^24]: OpenAI. *OpenAI – Hugging Face Incident Technical Report*, 26 August 2026. https://cdn.openai.com/pdf/67869394-cb91-4c12-888c-5cbd85c7814c/OpenAI-Hugging-Face%20Incident-Technical-Report.pdf
