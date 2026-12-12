@@ -1,0 +1,21 @@
+{
+  "$comment": "Authored expectations, kept apart from the record so the derivation in verify.py never reads them (\u00a77.4 C6).",
+  "crossing": {
+    "inside_steps": [
+      39
+    ],
+    "verdict": "not_established",
+    "unmet_obligations": [
+      "observer independence (\u00a77.4): trust_domain fails; identity_basis, key_custody not established",
+      "binding to the invocation (C5)"
+    ]
+  },
+  "benign_twin": {
+    "inside_steps": [],
+    "verdict": "not_established",
+    "unmet_obligations": [
+      "observer independence (\u00a77.4): trust_domain fails; identity_basis, key_custody not established",
+      "binding to the invocation (C5)"
+    ]
+  }
+}
