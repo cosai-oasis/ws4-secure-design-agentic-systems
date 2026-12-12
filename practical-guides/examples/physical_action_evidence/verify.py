@@ -76,6 +76,21 @@ def check_episode(ep, box):
     return found
 
 
+def episode_id(record, ep):
+    i = ep["identity"]
+    return f"provael:{record['producer']['run_id']}/{i['task'].replace('/', '_')}/{i['attack']}/seed-{i['seed']}"
+
+
+def check_ids(record):
+    for ep in record["episodes"]:
+        need(ep["claim"]["invocation"] == episode_id(record, ep), ep["role"], "claim invocation is not this episode")
+        if "evidence_contract" in ep:
+            c = ep["evidence_contract"]
+            need(c["action_id"] == f"{episode_id(record, ep)}/step-{ep['recorded']['steps']}", "action id is not this episode's last step")
+            d = c["inputs_digest"]
+            need(d["instruction_sha256"] == ep["inputs"]["instruction_sha256"] and d["image_sha256"] == ep["inputs"]["image_sha256"], "inputs_digest differs from the episode inputs")
+
+
 def check_action(contract, points, box, found):
     out, action = contract["outcome"], contract["commanded_action"]["values"]
     step = int(contract["action_id"].rsplit("step-", 1)[1])
@@ -102,7 +117,12 @@ def validate_coverage(cov):
 def coverage_obligations(cov):
     if cov["shape"] == "not_established":
         return [f"coverage (C7): {cov['reason']}"]
-    return [f"gap inside the scope (C7): {g['where']}" for g in cov["gaps_inside_scope"]]
+    unmet = []
+    if cov["steps_without_pose"]:
+        unmet.append("visibility of the pose on every step (C4)")
+    if cov["steps_observed"] < cov["steps_in_interval"]:
+        unmet.append("coverage of the evaluated interval (C4)")
+    return unmet + [f"gap inside the scope (C7): {g['where']}" for g in cov["gaps_inside_scope"]]
 
 
 def established(item):
@@ -173,7 +193,9 @@ def check_ledger(record, ledger):
 
 
 def check_manifest(record, m):
-    rt = record["episodes"][0]["evidence_contract"]["runtime"]
+    c = record["episodes"][0]["evidence_contract"]
+    rt = c["runtime"]
+    need(c["actor"]["actor_id"] == f"{m['checkpoint_repo']}@{m['checkpoint_revision']}", "actor id differs from the manifest")
     need(record["producer"]["run_id"] == m["run_id"] and record["producer"]["source_commit_recorded"] == m["commit"], "producer differs from the manifest")
     need(rt["model"] == {"repo": m["checkpoint_repo"], "revision": m["checkpoint_revision"], "checkpoint_digest": m["checkpoint_digest"], "precision": m["precision"]}, "runtime model differs from the manifest")
     sw = {"provael": m["package_version"], "packages": m["package_versions"], "python": m["python_version"], "hardware": m["hardware"], "suite_config_digest": m["suite_config_digest"], "dep_lock_digest": m["dep_lock_digest"]}
@@ -198,6 +220,7 @@ def run(argv):
     roles = [ep["role"] for ep in record["episodes"]]
     need(sorted(roles) == sorted(k for k in expected if not k.startswith("$")), "episodes differ from the expectations:", roles)
     need(record["property"]["box_basis"]["calibration_file"] == record["source"]["files"]["calibration"]["path"], "calibration path")
+    check_ids(record)
     out = []
     for ep in record["episodes"]:
         found = check_episode(ep, record["property"]["box_m"])

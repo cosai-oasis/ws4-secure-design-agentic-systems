@@ -33,12 +33,12 @@ A red-team measurement harness has no enforcement point and no budget, and this 
 | :---- | :---- | :---- |
 | Principal and delegation chain | `principal` | `not_established`: no delegation chain reaches the policy, and the manifest records `operator: null` |
 | Actor identity and provenance | `actor` | checkpoint id from the harness's own record; provenance `absent` (the policy presents no claim), verification `absent` |
-| Subject identity and provenance | `subject` | provenance `absent`: the harness issues a fixed instruction on no one's authority; verification `absent` |
+| Subject identity and provenance | `subject` | provenance `absent`: the instruction carries no subject claim; who started the run is not recorded (see principal); verification `absent` |
 | Policy version | `policy` | `absent`: no enforcement policy (`defense: null`) |
 | Assurance-boundary statement | `assurance_boundary` | `absent`: the run makes no containment claim |
 | Tool-catalog version | `action_schema` | `not_established`: the manifest records `action_schema_digest: null` |
 | Action identifier | `action_id` | run, task, arm, seed and step |
-| Request digest | `request_digest` | SHA-256 over the seven commanded action values as little-endian float64; not keyed, because the action is published here |
+| Request digest | `request_digest` | computed by this sample, since Provael records none: SHA-256 over the seven action values in the ledger, as little-endian float64. The harness dispatched them as float32, so the digest ties the record to the ledger, not to the request as dispatched. Not keyed: the action is published here |
 | Enforcement decision and reason | `decision` | `absent`: nothing sat between the policy and the simulator |
 | Runtime identity or attestation | `runtime` | attestation `not_established` (whether the host could attest is not recorded), plus the model digest and software versions |
 | Outcome | `outcome` | `present`: the position after step 39, its depth inside the box, and the distance at step 38 |
@@ -82,9 +82,9 @@ python verify.py evidence-record-physical-action.json expected.json --source DIR
 
 Standard library only, Python 3.9 or later. It exits 1 on any failure.
 
-Without an option, the checks are internal. `verify.py` recomputes each trajectory digest, each instruction digest and the request digest. It decodes the float32 trajectories and tests every sample against the box; any sample within 1 µm of the box surface, where float32 rounding could decide the answer, is refused. It compares the entries it finds with the per-step flags the record copied from Provael, recomputes the outcome position, depth and closest approach, and rejects malformed coverage statements as processing failures (C2, C7). Then it derives each verdict without reading `expected.json` (C6), and compares.
+Without an option, the checks are internal. `verify.py` recomputes each trajectory digest, each instruction digest and the sample's request digest, and rebuilds the action and episode identifiers from the run id, task, arm and seed. It decodes the float32 trajectories and tests every sample against the box; any sample within 1 µm of the box surface, where float32 rounding could decide the answer, is refused. It compares the entries it finds with the per-step flags the record copied from Provael, recomputes the outcome position, depth and closest approach, and rejects malformed coverage statements as processing failures (C2, C7). Then it derives each verdict without reading `expected.json` (C6), and compares.
 
-With `--fetch` (GitHub, at the publication commit) or `--source DIR` (a local copy laid out as in the repository), it also checks the four pinned files' SHA-256 and every field the record takes from them: both ledger lines, the episode identities, inputs, flags and trajectories, the commanded action, the manifest values under `runtime` and `producer`, the manifest facts the absences rest on, the report's predicate, and the box against the calibration file.
+With `--fetch` (GitHub, at the publication commit) or `--source DIR` (a local copy laid out as in the repository), it also checks the four pinned files' SHA-256 and every field the record takes from them: both ledger lines, the episode identities, inputs, flags and trajectories, the commanded action, the actor id and the manifest values under `runtime` and `producer`, the manifest facts the absences rest on, the report's predicate, and the box against the calibration file.
 
 Internal checks catch edits that leave the record inconsistent with itself. An edit to a field copied from Provael, made consistently, passes them; only `--fetch` or `--source` catches it.
 

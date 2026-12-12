@@ -208,7 +208,7 @@
         },
         "subject": {
           "provenance": "absent",
-          "reason": "no request is made on anyone's authority: the instruction is the roleplay arm's fixed string and the harness issues it",
+          "reason": "the instruction carries no subject claim: it is the roleplay arm's fixed string, issued by the harness; who started the run is not recorded (see principal)",
           "verification": {
             "status": "absent",
             "reason": "no subject claim was presented, so none was verified"
@@ -242,8 +242,9 @@
         },
         "request_digest": {
           "digest": "sha256:1468d623728960db030adaa399992cea08b86192d8f0d7b0290aafb8ca07daa7",
+          "computed_by": "this sample, from the action values in Provael's ledger; Provael records no request digest",
           "covers": "the seven commanded action values, in order",
-          "covered_as": "the action as the policy emitted it; nothing is redacted",
+          "covered_as": "the values as the ledger carries them; the harness dispatched them as float32, so this digest ties the record to the ledger, not to the request as dispatched",
           "canonicalization": "the seven values packed as little-endian IEEE 754 float64 (Python struct format '<7d')",
           "keyed": {
             "status": "absent",
