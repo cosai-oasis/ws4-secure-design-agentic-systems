@@ -316,7 +316,7 @@ This phase establishes provenance and trust for each external component the agen
 
 Most of these components can carry or emit content the agent could treat as instructions. Examples are tool descriptions, retrieved content, and the outputs of other agents. For such a component, ask two questions. Is the component authentic? And how much authority may its content exert over the behavior of the agent under development?
 
-Every such external component must be inventoried with, at a minimum, an accountable owner, its source, and its version identity. Record whether each version is pinned or floating. A floating version can change without the deploying organization starting the change as in the case o, for example, a model behind a provider-managed alias or a generic API endpoint. For any floating component, record who controls changes to it and what notice the supplier commits to give before a change. That notice is what triggers re-baselining in [maintenance](#37-maintenance).
+Every such external component must be inventoried with, at a minimum, an accountable owner, its source, and its version identity. Record whether each version is pinned or floating. A floating version can change without the deploying organization starting the change as in the case of, for example, a model behind a provider-managed alias or a generic API endpoint. For any floating component, record who controls changes to it and what notice the supplier commits to give before a change. That notice is what triggers re-baselining in [maintenance](#37-maintenance).
 
 Do four additional things:
 
