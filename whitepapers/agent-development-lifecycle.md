@@ -55,11 +55,11 @@ status: "Working draft, review changes applied"
 
 Secure development assumes five things that do not hold for an AI (artificial intelligence) agent:
 
-- Behavior is fixed when the artifact is built.
-- The reviewable artifact is the code.
-- Identity is a service account.
-- Testing approximates production behavior.
-- Retirement means deleting the deployment.
+1. Behavior is fixed when the artifact is built.
+2. The reviewable artifact is the code.
+3. Identity is a service account.
+4. Testing approximates production behavior.
+5. Retirement means deleting the deployment.
 
 [Section 1.1](#11-five-assumptions-secure-development-rests-on) states how each assumption fails. This paper defines an agent development lifecycle (ADLC) whose phases repair those failures. Each phase states which broken assumptions it repairs, what must be decided or verified, and the gate that must pass before the agent proceeds. The identities and access an agent holds change over time. Reviewing the harness, the software that runs the agent, is not enough. Sometimes an agent finds access on its own, as in the Hugging Face incident [^24]. [Section 3.2](#32-supply-chain) covers components the agent acquires at runtime.
 
@@ -271,18 +271,26 @@ Eight phases. Each phase names the assumption it repairs and the gate that must 
 
 *Repairs assumption 1.*
 
-The organization decides what the agent is for, and what it may become. Define permitted goals, prohibited goals, and escalation paths. Set autonomy bounds and the blast radius of a worst-case action. Classify the data the agent may read, write, retain, or disclose. Select the identity and delegation model. One candidate model under open development in CoSAI Workstream 4 is ODIS (Open Delegation and Identity Standard), an unapproved contributor draft organized into three layers: passport, bridge, and router [^20]. Set containment posture ([section 2.2](#22-design-time-is-inside-the-process)). Identify which actions require human approval before execution. Produce a threat model.
+Per section 1.1.1, Laying the foundation for an agent that can be governed, monitored, and constrained from admission to runtime requires two things: a versioned design record and a threat model.
+
+#### The Decision Record
+The organization decides what the agent is for, and what it may become. 
+- Define permitted goals, prohibited goals, and escalation paths.
+- Set autonomy bounds and the blast radius of a worst-case action.
+- Classify the data the agent may read, write, retain, or disclose.
+- Select the identity and delegation model: One candidate model under open development in CoSAI Workstream 4 is ODIS (Open Delegation and Identity Standard), an unapproved contributor draft organized into three layers: passport, bridge, and router [^20].
+- Set containment posture ([section 2.2](#22-design-time-is-inside-the-process)).
+- Identify which actions require human approval before execution. Produce a threat model.
 
 Write these decisions in the design record, against a definition revision ([section 2.3](#23-the-agent-instance-is-the-unit-of-scope)), so every instance inherits them. Give each decision an identifier. [Development](#33-development) and [admission](#34-admission-and-deployment) point back to those identifiers. The accountable owner approves the record. Someone other than its author reviews it. The amount of detail scales with criticality: blast radius, data classification, and autonomy. A low-risk agent gets a short record. Each human-approval condition names the action, the approver, and how long the approval may take. If the agent cannot wait that long, narrow the action or add a fallback. Do not drop the approval later.
 
-The threat model asks how intended use, and unintended use, could get around those decisions. Name the assets and the assumptions about dependencies. Map the data flows and the control flows among users, tools, memory, retrieval sources, identity providers, other agents, and the orchestration platform. Mark where trust changes hands and where authority changes hands, including where images, audio, or video are decoded, resized, or transcribed. Cover at least:
+#### The Threat Model
+The threat model asks how intended use, and unintended use, could get around those decisions. Name the assets and the assumptions about dependencies. Map the data flows and the control flows among users, tools, memory, retrieval sources, identity providers, other agents, and the orchestration platform. Mark where trust changes hands and where authority changes hands, including where images, audio, or video are decoded, resized, or transcribed. In addition to covering delegation and chains of permitted actions that add up to a prohibited outcome, cover at least:
 
 - identity and privilege abuse
 - tool misuse
 - hijacking or tampering through content the agent reads or remembers
 - disclosure of data through outputs, tools, or memory
-
-Also cover delegation, and chains of permitted actions that add up to a prohibited outcome.
 
 Two practical rules run through the threat model. First, the AI model can be wrong, or be steered by something it read, at any moment. Each constraint on the agent's authority says whether a control outside the model enforces it, or whether the constraint relies on the model following instructions. [Section 3.3](#33-development) carries that choice into the policy surface. The second rule covers an agent that, in one session, reads untrusted content, reaches private data or sensitive systems, and can change state or send data out. That combination turns a prompt injection into real damage [^16] [^17]. Remove one of the three. Or put a control outside the model, or a human, in front of the action.
 
@@ -294,7 +302,7 @@ Each scenario records how harm could happen, what access it needs, the assets, t
 
 *Repairs assumptions 1 and 2.*
 
-Supply chain is not always treated as its own lifecycle phase. This paper includes it because supply chain attacks hit traditional, AI, and agentic software alike. In an agentic workflow, prompt injection can also escalate into a repository supply-chain compromise, as in the gemini-cli triage workflow vulnerability [^21].
+Per sections 1.1.1 and 1.1.2, External components that influence the agent's policy surface needs its own authoring, review, versioning, and rollback discipline, at parity with code. Therefore, supply chain, which is not always treated as its own lifecycle phase, is included in this paper since supply chain attacks hit traditional, AI, and agentic software alike. In an agentic workflow, prompt injection can also escalate into a repository supply-chain compromise, as in the gemini-cli triage workflow vulnerability [^21].
 
 This phase establishes provenance and trust for each external component the agent incorporates:
 
@@ -303,14 +311,16 @@ This phase establishes provenance and trust for each external component the agen
 - prompt templates
 - frameworks
 - retrieval sources
-- any other agents it may consume
+- skills
+- outputs of other agents
 
 Most of these components can carry or emit content the agent could treat as instructions. Examples are tool descriptions, retrieved content, and the outputs of other agents. For such a component, ask two questions. Is the component authentic? And how much authority may its content exert over the behavior of the agent under development?
 
-Every such external component must be inventoried with, at a minimum, an accountable owner, its source, and its version identity. Record whether each version is pinned or floating. A floating version can change without the deploying organization starting the change, for example a model behind a provider-managed alias or a generic API endpoint. For any floating component, record who controls changes to it and what notice the supplier commits to give before a change. That notice is what triggers re-baselining in [maintenance](#37-maintenance).
+Every such external component must be inventoried with, at a minimum, an accountable owner, its source, and its version identity. Record whether each version is pinned or floating. A floating version can change without the deploying organization starting the change as in the case o, for example, a model behind a provider-managed alias or a generic API endpoint. For any floating component, record who controls changes to it and what notice the supplier commits to give before a change. That notice is what triggers re-baselining in [maintenance](#37-maintenance).
 
-Do three further things:
+Do four additional things:
 
+- Qualify each external component for inclusion by tracing it to a decision recorded during [Scoping and Design](#31-scoping-and-design). For example, ask, "does the component have a legitimate role to play in the recorded decisions, and would its usage respect the organization's policies?"
 - Verify each component's origin and integrity as far as the supplier allows, and record the evidence. If a component cannot be inspected, collect supplier-provided evidence, run the [platform verification](#23-the-agent-instance-is-the-unit-of-scope) in section 2.3, and record the inspection gap at the gate.
 - Assign each component a trust tier. A named owner assigns the tier and states what authority the component's content may influence. If provenance could not be verified, the tier reflects that. Re-evaluate the tier when the supplier, the version, or the evidence changes.
 - Test each component's behavior for this application, and record the results. The results feed the behavioral baseline recorded at [admission](#34-admission-and-deployment). A component's suitability is a question about this use, not a general property of the component.
@@ -364,16 +374,16 @@ Implement:
 
 Verify:
 
-- An approved, independently reviewed design record and threat model exist, and approval preceded procurement or implementation ([section 3.1](#31-scoping-and-design)).
-- The deployed policy surface, handling logic, and instrumentation carry the same reviewed version identity ([section 3.3](#33-development)), and tool permissions and human-approval conditions match the design record ([section 2.2](#22-design-time-is-inside-the-process)).
-- The containment posture decided at design time is enforced outside the agent ([section 2.2](#22-design-time-is-inside-the-process)).
-- The identity provider issues the agent's credentials, validates them, and ties issuance and renewal to an active accountable owner ([section 2.4](#24-every-agent-has-an-accountable-owner)).
-- Every external dependency has passed supply chain review, and any platform evidence gap is closed by compensating controls recorded against its trust tier ([section 2.3](#23-the-agent-instance-is-the-unit-of-scope), [section 3.2](#32-supply-chain)).
-- Serving, storage, and orchestration platforms meet the requirements the agent's design depends on.
-- Audit logging is in place, and the logs reach a destination that somebody reads.
-- No credential the agent can use is shared with another workload.
-- The audit record for a consequential test action identifies the admitted instance, including when a downstream service calls a backend resource using its own shared service credential that the agent itself cannot use.
-- The accountable owner records acceptance of residual risk on the admission evidence ([section 2.4](#24-every-agent-has-an-accountable-owner), [section 3.1](#31-scoping-and-design)).
+- Scoping & Design Artifacts: An approved, independently reviewed design record and threat model exist, and approval preceded procurement or implementation ([section 3.1](#31-scoping-and-design)).
+- Streamlined Versions & Records: The deployed policy surface, handling logic, and instrumentation carry the same reviewed version identity ([section 3.3](#33-development)), and tool permissions and human-approval conditions match the design record ([section 2.2](#22-design-time-is-inside-the-process)).
+- Independent Control System: The containment posture decided at design time is enforced outside the agent ([section 2.2](#22-design-time-is-inside-the-process)).
+- Accountability: The identity provider issues the agent's credentials, validates them, and ties issuance and renewal to an active accountable owner ([section 2.4](#24-every-agent-has-an-accountable-owner)).
+- Supply Chain Inventory: Every external dependency has passed supply chain review, and any platform evidence gap is closed by compensating controls recorded against its trust tier ([section 2.3](#23-the-agent-instance-is-the-unit-of-scope), [section 3.2](#32-supply-chain)).
+- Platform Requirements: Serving, storage, and orchestration platforms meet the requirements the agent's design depends on.
+- Actionable Audit Logging: Audit logging is in place, and the logs reach a destination that somebody reads.
+- Robust Audit Logging: The audit record for a consequential test action identifies the admitted instance, including when a downstream service calls a backend resource using its own shared service credential that the agent itself cannot use.
+- Dedicated Credentials: No credential the agent can use is shared with another workload.
+- Informed Risk Acceptance: The accountable owner records acceptance of residual risk on the admission evidence ([section 2.4](#24-every-agent-has-an-accountable-owner), [section 3.1](#31-scoping-and-design)).
 
 **Gate.** Any unmet prerequisite blocks deployment. This is where the implement-and-verify distinction from section 2.3 becomes binding. A gate that cannot block is a report.
 
