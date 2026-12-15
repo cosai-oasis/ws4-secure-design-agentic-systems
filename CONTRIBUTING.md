@@ -54,3 +54,4 @@ If you have questions about the contribution process, please reach out through o
 
 ## AI Usage Policy
 
+Please read and observe the [CoSAI AI Usage Policy](https://github.com/cosai-oasis/oasis-open-project/blob/main/AI-USAGE-GUIDELINES.md).
