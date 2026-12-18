@@ -2,7 +2,7 @@
 title: Agent Credentials
 author: "Workstream 4: Secure Design Patterns for Agentic Systems"
 date: 3 December 2026
-last_updated: 19 October 2026
+last_updated: 17 December 2026
 version: 1.0
 status: Draft ready for TSC review
 
@@ -11,10 +11,10 @@ status: Draft ready for TSC review
 # Agent Credentials
 
 ## Abstract
-AI agents increasingly act across organizational boundaries, but there is no shared way for an agent to prove what it is, what it runs, who answers for it, or on whose behalf it acts. Claims about agents are spread across incompatible identifiers, schemas, and formats, so every issuer and verifier builds bespoke integrations. This paper defines a framework for agent credentials, built on the IETF RATS architecture: a credential is a verifier's signed appraisal of evidence, bound to a key the agent holds. It sets out a taxonomy of credential types (identity and ownership, composition, capabilities, security posture, and delegation), attestation tiers that tell a relying party how far to trust a claim, and the formats that can carry them. It then covers deployment patterns, cross-domain trust, the credential lifecycle from issuance to revocation, and the threats credentials address and leave open, with recommendations for further standards work.
+AI agents increasingly act across organizational boundaries. Relying parties need verifiable claims about an agent's identity, composition, capabilities, security posture and delegation. This paper proposes a credential framework based on the IETF RATS architecture. A verifier appraises evidence and issues a signed result bound to the agent's key. The framework describes claim profiles, evidence sources, credential formats, cross-domain verification and the credential lifecycle. It also identifies the limits of credentials and open standards work. Credentials inform authorization; they do not grant authority or demonstrate safe behavior.
 
 ## Summary of the technical purpose of the document
-This document gives implementers a common model for issuing, presenting, and checking agent credentials, so that relying parties can evaluate an agent from any issuer without bespoke integration. It defines the core fields every credential carries, named profiles for common claims, and an assurance basis that records the attestation tier, appraisal policy, and appraisal time behind each result. It maps these onto existing identifiers (DIDs, SPIFFE and WIMSE IDs), key-binding methods (mTLS, HTTP Message Signatures, DPoP), and packaging formats (W3C VCs, JWTs, EAT and EAR), rather than defining new ones. It specifies the validation steps an enforcement point runs on every call, including holder binding before any claim is relied on and a fail-closed rule when a check cannot complete. Access tokens and authorization remain out of scope; the document defines only the hand-off to them.
+This document defines a common credential model using existing identifier, proof-of-possession and packaging standards. It specifies the checks required before a relying party can use a claim in an authorization decision. It does not define the authorization protocol or business approval rules.
 
 
 ## Table of Contents
@@ -92,11 +92,11 @@ This paper is intended for practitioners and vendors who build or integrate agen
 
 ## 1.1 Scope
 
-This paper engages with agent identity and credentials needed to sufficiently describe an agent, including what the agent is, who owns and sponsors it, claims to its capabilities, execution environment details, and its basis for verification provenance through appraisal and/or assurance.
+This paper covers claims about an agent's identity, owner, sponsor, capabilities and execution environment, and how a verifier appraises the evidence supporting those claims.
 
-This paper does not engage with access secrets, such as API keys, OAuth access tokens, and other bearer artifacts used to reach a downstream resource. These are out of scope and remain the domain of existing mechanisms such as OAuth 2.1 [[draft-ietf-oauth-v2-1](https://datatracker.ietf.org/doc/draft-ietf-oauth-v2-1/)], OAuth 2.0 Token Exchange [[RFC8693](https://www.rfc-editor.org/rfc/rfc8693)], Transaction Tokens [[draft-ietf-oauth-transaction-tokens](https://datatracker.ietf.org/doc/draft-ietf-oauth-transaction-tokens/)], and workload identity federation. This document defines the hand-off point to those access mediation and authorization mechanisms ([Section 5.2](#52-presentation-and-validation)), but does not specify them.
+This paper does not cover access secrets, such as API keys, OAuth access tokens, and other bearer artifacts used to reach a downstream resource. These are out of scope and remain the domain of existing mechanisms such as OAuth 2.1 [[draft-ietf-oauth-v2-1](https://datatracker.ietf.org/doc/draft-ietf-oauth-v2-1/)], OAuth 2.0 Token Exchange [[RFC8693](https://www.rfc-editor.org/rfc/rfc8693)], Transaction Tokens [[draft-ietf-oauth-transaction-tokens](https://datatracker.ietf.org/doc/draft-ietf-oauth-transaction-tokens/)], and workload identity federation. This document defines the hand-off point to those access mediation and authorization mechanisms ([Section 5.2](#52-presentation-and-validation)), but does not specify them.
 
-The key words "MUST", "MUST NOT", "REQUIRED", "SHALL", "SHALL NOT", "SHOULD", "SHOULD NOT", "RECOMMENDED", "NOT RECOMMENDED", "MAY", and "OPTIONAL" in this document are to be interpreted as described in BCP 14 [[RFC2119](https://www.rfc-editor.org/rfc/rfc2119)] [[RFC8174](https://www.rfc-editor.org/rfc/rfc8174)] when, and only when, they appear in all capitals, as shown here.
+Requirements in this non-standards-track paper are proposed requirements for implementations of this framework, not requirements of the cited standards. The key words "MUST", "MUST NOT", "REQUIRED", "SHALL", "SHALL NOT", "SHOULD", "SHOULD NOT", "RECOMMENDED", "NOT RECOMMENDED", "MAY", and "OPTIONAL" in this document are to be interpreted as described in BCP 14 [[RFC2119](https://www.rfc-editor.org/rfc/rfc2119)] [[RFC8174](https://www.rfc-editor.org/rfc/rfc8174)] when, and only when, they appear in all capitals, as shown here.
 
 ## 1.2 Core Concepts & Definitions
 
@@ -174,7 +174,7 @@ The output of that process is an attestation result, which is not a credential i
 
 #### Credential
 
-A credential is a signed attestation result that binds a subject identity to a set of claims upon policy appraisal. It is issued by a verifier, and is intended to be presented to and verified by a relying party. A credential is meant to travel and be verified downstream.
+A credential is a signed attestation result that binds a subject identity to a set of claims upon policy appraisal. In this framework, it is issued by a verifier and intended for presentation to a relying party. A credential is meant to travel and be verified downstream.
 
 Evidence MAY be referenced or embedded in the credential, allowing independent appraisal downstream when deemed necessary. A verifier SHOULD also indicate an assurance level of its appraisal process, which allows relying parties to infer the adversary class it holds against.
 
@@ -206,6 +206,7 @@ Whatever claims it adds, every credential carries the core in Table 1.
 | Issuer | MUST | The verifier identity |
 | Issued | MUST | The time of issuance |
 | Expiry | MUST | The time of expiry |
+| Audience | Conditional | Required for audience-restricted credentials; otherwise the presentation or authorization protocol MUST bind the request to the intended recipient. |
 | Revocation | SHOULD | MAY, if short-lived |
 | Signature | MUST | As supported by packaging format in [Section 3.2](#32-key-binding-profiles-and-packaging) |
 
@@ -219,13 +220,13 @@ Named credential profiles appear at the end of each category. A profile is a fix
 
 - **Agent identifier:** Stable logical identifier, independent of any running instance. SHOULD be resolvable: a DID [[W3C-DID](https://www.w3.org/TR/did-core/)], SPIFFE ID [[SPIFFE](https://spiffe.io/docs/latest/spiffe-about/overview/)], or WIMSE workload identifier [[draft-ietf-wimse-arch](https://datatracker.ietf.org/doc/draft-ietf-wimse-arch/)]. Bare UUIDs are NOT RECOMMENDED across domains; nothing resolves them.
 - **Runtime instance identifier:** UUID for one running instance. Ephemeral.
-- **Ownership:** The organization accountable for the agent. Distinct from the operator (runs it) and the principal (invokes it). Basis for audit and incident attribution.
+- **Ownership:** The organization responsible for the agent. Distinct from the operator (runs it) and the principal (invokes it). Ownership and actor attribution are inputs to accountability; accountable decision owners must be assigned separately.
 - **Sponsorship:** When deployed for a third party, the sponsor SHOULD be identified separately from the owner.
 - **Metadata:** Name, version, description, endpoint. Supports discovery.
 
 *Profile: verified-ownership. An issuer attests that a named organization controls the subject key.*
 
-**Composition.** Identity says which agent this is; composition says what it is currently made of. Each component is identified by a content-addressed digest that SHOULD pin a specific artifact, not a mutable tag: the model, with weights provenance (e.g. Sigstore model signing [[SIGSTORE](https://github.com/ossf/model-signing-spec)]); the software, code or container image, with SLSA build provenance [[SLSA](https://slsa.dev/spec/v1.2/)]; the resolved tool and skill manifest; the configuration (system prompt, decoding parameters, and guardrails), which relying parties with behavioral requirements SHOULD verify; and the knowledge-base snapshot, with version and ingestion time. Identity is stable; composition is mutable. A composition fingerprint over all components ([Section 3.1](#31-identifying-the-agent)) changes when any component changes, so swapping a model or revoking a tool invalidates the composition claim without invalidating the agent's identity.
+**Composition.** Identity says which agent this is; composition says what it is currently made of. Each component is identified by a content-addressed digest that SHOULD pin a specific artifact, not a mutable tag: the model, with weights provenance (e.g. Sigstore model signing [[SIGSTORE](https://github.com/ossf/model-signing-spec)]); the software, code or container image, with SLSA build provenance [[SLSA](https://slsa.dev/spec/v1.2/)]; the resolved tool and skill manifest; the configuration (system prompt, decoding parameters, and guardrails), which relying parties with behavioral requirements SHOULD verify; and the knowledge-base snapshot, with version and ingestion time. Identity is stable; composition is mutable. A composition fingerprint over all components ([Section 3.1](#31-identifying-the-agent)) changes when any component changes, so a change to a measured component makes the earlier composition claim stale without invalidating the agent's identity. Detecting the change requires fresh measurement or a trusted change signal.
 
 Not every component can be measured. A hosted model reached through an API, or a hosted knowledge base, exposes no weights or contents to hash, so all its user can state is the provider, name and version. Each component value therefore has a basis: declared (stated by the agent's owner or operator), provider attested (signed by the component's provider), or measured (a digest the verifier computed or checked against the artifact). Which basis each component requires is a profile decision: a profile MAY, for example, require a measured image but accept a provider-attested hosted model. A profile SHOULD state the basis of each component value it carries, so that a declared model name is not read as a verified one. Assigned and validated skills, below, are this distinction applied to skills.
 
@@ -274,41 +275,41 @@ Result:       true
 
 When agent A invokes agent B, A does not hand over its own credential, which would destroy attribution and give B everything A holds. The delegation has to be recorded somewhere else, in either the access token or the agent credential.
 
-In the token pattern [[draft-ietf-wimse-aims](https://datatracker.ietf.org/doc/draft-ietf-wimse-aims/)], the agent identifier goes in `client_id` and the delegating principal in `sub`. The agent credential stays stable, and only the token changes when the delegation changes. This is the simpler choice for single-hop, same-domain deployments, where one authorization server issues the tokens and every relying party trusts it.
+In the token pattern [[draft-ietf-wimse-aims](https://datatracker.ietf.org/doc/draft-ietf-wimse-aims/)], the agent identifier goes in `client_id` and the delegating principal in `sub`. The agent credential stays stable, and only the token changes when the delegation changes. This is one choice for single-hop, same-domain deployments, where one authorization server issues the tokens and every relying party trusts it.
 
-In the credential pattern, B's credential carries a resolvable principal reference, the chain of actors, and its depth, so a relying party can reconstruct "B, acting for A, acting for the original principal". You need this pattern when the token cannot carry the chain. That happens in cross-domain calls, where tokens are re-minted at each trust boundary and the upstream chain is lost, and in multi-hop calls, where the relying party needs the full chain and its bounds, not just the immediate caller. The cost is that the credential must be reissued whenever the delegation changes. That cost is small when credentials are already short-lived.
+In the credential pattern, B's credential carries a principal reference, the chain of actors and its depth. An alternative is to carry actor history in the access token: RFC 8693 supports nested `act` claims, but treats prior actors as informational for access-control decisions [[RFC8693, Section 4.1](https://www.rfc-editor.org/rfc/rfc8693#section-4.1)]. Either pattern requires a means of preserving and verifying delegation across trust boundaries. A credential carrying delegation information must be reissued when that information changes.
 
-Each hop's authority is contained in its delegator's. The credential states the bound, and the authorization side enforces it, for example with RAR [[RFC9396](https://www.rfc-editor.org/rfc/rfc9396)], caveats [[MACAROONS](https://www.ndss-symposium.org/ndss2014/programme/macaroons-cookies-contextual-caveats-decentralized-authorization-cloud/)], or resource indicators [[RFC8707](https://www.rfc-editor.org/rfc/rfc8707)]. Narrowing SHOULD be checked by the issuing authority, not asserted by the delegating agent, whose model can be manipulated, and again at the enforcement point.
+Each hop's authority is contained in its delegator's. The credential states the bound, and the authorization side enforces it, for example with RAR [[RFC9396](https://www.rfc-editor.org/rfc/rfc9396)], caveats [[MACAROONS](https://www.ndss-symposium.org/ndss2014/programme/macaroons-cookies-contextual-caveats-decentralized-authorization-cloud/)], or resource indicators [[RFC8707](https://www.rfc-editor.org/rfc/rfc8707)]. Narrowing MUST be checked by the issuing authority, not asserted by the delegating agent, whose model can be manipulated, and again at the enforcement point.
 
 These five categories are not exhaustive. Profiles MAY define further categories, such as domain-specific credentials, provided each claim is bound to the subject and issued by a verifier.
 
 ## 2.2 How Far a Relying Party Can Trust It
 
-Two credentials with identical claims can deserve very different trust, depending on what the verifier was able to check. This subsection names the tiers that capture that difference and the fields that carry it in the credential.
+The assurance of a claim depends on the property appraised, the evidence source, the appraisal policy and the adversaries considered. No single evidence source establishes every property.
 
-**Attestation tiers.** Assurance depends on where evidence is rooted [[RFC9334, Section 12.1](https://www.rfc-editor.org/rfc/rfc9334#section-12.1)]. Each of three tiers holds against a different adversary:
+**Attestation tiers.** Assurance depends on where evidence is rooted [[RFC9334, Section 12.1](https://www.rfc-editor.org/rfc/rfc9334#section-12.1)]. The following three categories (called tiers in the examples) describe the root of evidence, not an ordinal trust score:
 
 - **Software.** The agent process reports on itself; anyone with code execution in the process can forge it.
-- **Platform.** The platform asserts identity and environment, for example through SPIRE workload attestation [[SPIFFE](https://spiffe.io/docs/latest/spiffe-about/overview/)] or cloud managed identities. Holds against a compromised agent process, not a compromised platform.
+- **Platform.** The platform asserts identity and environment, for example through SPIRE workload attestation [[SPIFFE](https://spiffe.io/docs/latest/spiffe-about/overview/)] or cloud managed identities. A platform-controlled measurement can resist falsification by an agent process when its measurement and signing path are isolated from that process. It does not establish that the process behaves safely.
 - **Hardware.** A hardware root of trust signs a measurement of the environment, for example Intel TDX [[INTEL-TDX](https://www.intel.com/content/www/us/en/developer/tools/trust-domain-extensions/overview.html)], AMD SEV-SNP [[AMD-SEV](https://docs.amd.com/v/u/en-US/SEV-SNP-strengthening-vm-isolation-with-integrity-protection-and-more)], or TPM quotes [[TCG-TPM2](https://trustedcomputinggroup.org/resource/tpm-library-specification/)]. Depending on implementation, this tier usually holds against software adversaries and sometimes also against a privileged operator. A TPM quote shows what booted, but does not keep a host administrator out of the environment's memory at runtime; a TEE such as TDX or SEV-SNP adds that isolation [[draft-ietf-rats-ar4si, Section 2.2.1](https://datatracker.ietf.org/doc/draft-ietf-rats-ar4si/)]. Cloud confidential computing often combines the two, for example a virtual TPM whose attestation key chains to a TEE report, while a virtual TPM supplied by the platform alone is rooted in the platform. The tier name alone does not say which applies; the evidence does.
 
-Table 2 summarizes the three tiers, together with the physical-owner limit that [Section 1.2](#12-core-concepts--definitions) places on a hardware-rooted result.
+*Table 2: Evidence sources and their limitations*
 
-*Table 2: Attestation tiers and the adversaries they hold against*
+| Evidence source | Example property | Important limitations |
+|---|---|---|
+| Software | A signed provider description or independently tested endpoint | Self-reported claims can be false; a valid signature alone does not prove behavior. |
+| Platform | A workload identity or platform-observed configuration | Depends on measurement scope and administrative controls. |
+| Hardware | A hardware-backed launch measurement | Depends on the hardware threat model, firmware, evidence freshness and key custody; does not establish approved behavior or authority. |
 
-| Tier | Remote attacker | Compromised agent process | Privileged operator | Physical owner |
-|---|---|---|---|---|
-| Software | Yes | No | No | No |
-| Platform | Yes | Yes | No | No |
-| Hardware | Yes | Yes | Depends on implementation | No |
+A hardware-rooted boot measurement cannot substitute for a verified ownership claim, validated skill claim or delegation grant. A relying party MUST select the required claim, accepted appraisal policy, evidence source and freshness limit for each operation. Where a credential combines claims, its profile MUST associate each relied-upon claim with the corresponding assurance basis; a single basis is sufficient only when it applies to all those claims.
 
-**Assurance basis.** A tier is only useful to a relying party if the credential says which one applied. An agent credential SHOULD therefore carry the assurance level of its appraisal ([Section 1.2](#12-core-concepts--definitions)) as an assurance basis, so a relying party can apply different thresholds to different actions ([Section 5.2](#52-presentation-and-validation)) without repeating the appraisal:
+**Assurance basis.** An agent credential SHOULD carry the basis of its appraisal ([Section 1.2](#12-core-concepts--definitions)) as an assurance basis, so a relying party can apply different thresholds to different actions ([Section 5.2](#52-presentation-and-validation)) without repeating the appraisal:
 
-- **Attestation tier** of the evidence appraised.
+- **Attestation tier** (evidence source category) for the claim appraised.
 - **Appraisal policy** identifier and version.
 - **Appraisal time.** A credential can be unexpired while its appraisal is stale; a relying party SHOULD treat appraisal time as an input to its own policy.
 
-A profile for a format without one, such as X.509-SVIDs or WIMSE WITs [[draft-ietf-wimse-workload-creds](https://datatracker.ietf.org/doc/draft-ietf-wimse-workload-creds/)], MAY state a default; otherwise a relying party MUST treat a credential with no assurance basis as no stronger than the software attestation tier. [Appendix E](#appendix-e-example-evidence-and-credentials) shows one evidence document and two agent credentials, at the software and hardware tiers, each with its assurance basis.
+A profile for a format without one, such as X.509-SVIDs or WIMSE WITs [[draft-ietf-wimse-workload-creds](https://datatracker.ietf.org/doc/draft-ietf-wimse-workload-creds/)], MAY state a default; otherwise a relying party MUST treat the assurance basis as unknown and reject the claim wherever explicit assurance is required. [Appendix E](#appendix-e-example-evidence-and-credentials) shows one evidence document and two agent credentials, at the software and hardware tiers, each with its assurance basis.
 
 For example, the following assurance basis claim asserts that a hardware attestation tier of evidence was used in the appraisal, against the golden-image/v1 policy, with an appraisal time for relying parties to evaluate credential freshness:
 
@@ -349,7 +350,7 @@ A holder key MAY be a DID verification method [[W3C-DID](https://www.w3.org/TR/d
 
 None of these methods is stronger than the others outside its deployment assumptions: the right one, and its effective assurance, depend on key custody, presenter architecture, TLS termination, and the deployment pattern ([Section 5.2](#52-presentation-and-validation)).
 
-Where the platform supports it, the private key SHOULD be generated and sealed in hardware, so possession also evidences the runtime environment ([Section 2.2](#22-how-far-a-relying-party-can-trust-it)). A key the agent process can export is a bearer secret with extra steps.
+Where the platform supports it, the private key SHOULD be generated and sealed in hardware, and its binding to the attested environment SHOULD be independently verified ([Section 2.2](#22-how-far-a-relying-party-can-trust-it)). An exportable private key can be stolen and reused. Hardware protection does not prevent a compromised process from requesting signatures with a key it is allowed to use.
 
 Figure 2 shows how each identifier family of [Section 3.1](#31-identifying-the-agent) leads to the holder key, and where proof of possession is checked.
 
@@ -363,7 +364,7 @@ flowchart TD
     KEY["Holder key<br/>generated and<br/>sealed in hardware<br/>where the platform<br/>supports it"] -->|"proof of possession,<br/>per request or<br/>connection: mTLS,<br/>HTTP Message<br/>Signatures, TLS<br/>session binding,<br/>certificate-bound<br/>tokens or DPoP"| RP["Relying party"]
 ```
 
-**Profiles and registry.** A credential MUST carry a top-level type or profile field naming a registered profile (see [Appendix C](#appendix-c-named-credential-profiles)). The profile defines the required claims and verification rules, so a relying party can check a credential from an issuer it has never seen.
+**Profiles and registry.** A credential MUST identify an agreed, versioned profile using the packaging format's applicable type or profile field (the abbreviated example profile names refer to illustrative v1 profiles) (see [Appendix C](#appendix-c-named-credential-profiles)). The profile defines the required claims and verification rules, so a relying party can parse it. The relying party must still establish the issuer's authority for the claim.
 
 The profile registry SHOULD be openly governed, on the model of an IANA media-type registry [[IANA-MEDIA-TYPES](https://www.iana.org/assignments/media-types/)], not controlled by a single vendor; its governance is an open working-group question. OASF [[OASF](https://docs.agntcy.org/oasf/open-agentic-schema-framework/)] illustrates the pattern.
 
@@ -493,15 +494,15 @@ In each case, the credentials travel in-band with the request, or by reference, 
 | Software identity | The digest of a software build or image artifact | Yes, by measurement (a hash of the artifact, or a hardware-rooted measurement of it) |
 | Delegated identity | The durable agent identifier ([Section 2.1](#21-what-an-agent-credential-carries), [Section 3.1](#31-identifying-the-agent)), with the principal and chain of actors it acts for carried as claims | Yes, if the principal reference resolves and the agent proves its holder key |
 
-**Example: regulated finance.** Finance shows all of these needs at once, because its obligations are external and must be met long after the action. A financial institution must show after the fact which system acted, on whose behalf, running what, and under which approval. A collections agent crossing between institutions over a consumer-permissioned data network such as Akoya [[AKOYA](https://akoya.com/)] presents its holder key, an ownership claim, a capability claim, an image measurement, and its delegation record, and months later an auditor must still be able to resolve each of them, including credentials since revoked.
+**Example: regulated finance.** Finance shows all of these needs at once, because its obligations are external and must be met long after the action. A financial institution may need to show after the fact which system acted, on whose behalf, running what, and under which approval, depending on its specific obligations. A collections agent crossing between institutions over a consumer-permissioned data network such as Akoya [[AKOYA](https://akoya.com/)] presents its holder key, an ownership claim, a capability claim, an image measurement, and its delegation record, and months later an auditor must still be able to resolve each of them, including credentials since revoked.
 
 ## 4.2 Crossing Domains
 
-Scenario (c) is where agent credentials earn their place, and where the hardest questions sit: whether the receiver trusts the issuer, how it recognizes the agent under a different local name, and which issuers it accepts at all.
+Cross-domain credential verification introduces three trust requirements: whether the receiver trusts the issuer, how it recognizes the agent under a different local name, and which issuers it accepts at all.
 
 **Trust across boundaries.** The central case is an agent evaluated in one administrative domain and acted on in another. Three situations differ in what the relying party can accept:
 
-- **Within one organization**, a shared root of trust exists, and the holder key reconciles differing local identifiers.
+- **Within one administrative trust domain**, a relying party may accept an approved trust anchor. Organizational membership alone does not establish trust; identifier reconciliation requires a verified binding.
 - **Across a trusted contractual or federated relationship**, the relying party can accept the originating verifier's conclusion.
 - **At an untrusted hop**, it cannot: a forwarded conclusion asks it to trust that domain, while forwarded evidence lets it appraise independently.
 
@@ -517,7 +518,7 @@ Carrying evidence has a cost. Evidence sent across a boundary can expose the too
 
 The deployment analysis also points to three patterns where agent credentials do work no existing mechanism does. Where a gap remains, it is carried into [Section 6](#section-6-threat-models--recommendations).
 
-**Issuer / observer model.** A credential need not originate with the agent's builder. A platform, network or gateway occupying a vantage point can observe behavior and record what it observed; a verifier, often the observer itself, appraises that record and issues a credential about it ([Section 1.2](#12-core-concepts--definitions)). This matters because the most operationally useful claims are ones an agent cannot self-assert honestly — what it actually did, how often, against which endpoints. A self-asserted claim of good behavior is unfalsifiable; an observer's record of what it saw is evidence, and a credential issued over that record can be appraised by a relying party in a way a self-assertion cannot.
+**Issuer / observer model.** A credential need not originate with the agent's builder. A platform, network or gateway occupying a vantage point can observe behavior and record what it observed; a verifier, often the observer itself, appraises that record and issues a credential about it ([Section 1.2](#12-core-concepts--definitions)). This matters because the most operationally useful claims are ones an agent cannot self-assert honestly — what it actually did, how often, against which endpoints. A self-asserted claim of good behavior is not independent evidence; an observer's record of what it saw is evidence, and a credential issued over that record can be appraised by a relying party in a way a self-assertion cannot.
 
 Three constraints:
 
@@ -527,7 +528,7 @@ Three constraints:
 
 Whether a relying party accepts an observer-issued credential is up to its appraisal policy.
 
-**MCP tool use.** An MCP [[MCP](https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization)] tool endpoint receiving a call from an unfamiliar agent needs the identifier, the holder key, and the capability claims relevant to that call. Ordering matters: claims are relied on only after proof of possession is verified. A valid credential presented by a party that cannot answer the challenge is a replay, and relying on claims before possession inverts the check.
+**MCP tool use.** An MCP [[MCP](https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization)] tool endpoint receiving a call from an unfamiliar agent needs the identifier, the holder key, and the capability claims relevant to that call. Ordering matters: claims are relied on only after proof of possession is verified. A credential presented by a party that cannot answer the challenge fails holder binding, and relying on claims before possession inverts the check.
 
 MCP's authorization layer carries OAuth access tokens (out of scope, [Section 1.1](#11-scope)) but defines no carrier for the agent credential today.
 
@@ -537,9 +538,9 @@ The requirement this case adds is that a result is interpretable only against wh
 
 ## 4.4 Where Credentials Fall Short
 
-The patterns above all assume the agent presents its credential, and that assumption is the main limit.
+These patterns depend on enforcement at each protected resource. A required credential that is absent or invalid MUST cause denial. A route that bypasses enforcement is a containment and complete-mediation failure, not a credential validation failure.
 
-A credential only helps when it is presented. It states what a verifier appraised about an agent, not what the agent just did, and it does not constrain an agent that never presents. A compromised agent presents nothing, an intermediary that is not credential-aware can strip the credential, and tools reached outside the mediated route never pass a checkpoint. An observer ([Section 4.3](#43-putting-credentials-to-work)) that does not depend on the agent's cooperation can fill part of this gap; the rest is carried into [Section 6.2](#62-open-gaps-and-recommendations).
+A credential only helps when it is presented. It states what a verifier appraised about an agent, not what the agent just did, and it does not constrain an agent that never presents. A compromised agent may present nothing, an intermediary that is not credential-aware can strip the credential, and tools reached outside the mediated route never pass a checkpoint. An observer ([Section 4.3](#43-putting-credentials-to-work)) that does not depend on the agent's cooperation can fill part of this gap; the rest is carried into [Section 6.2](#62-open-gaps-and-recommendations).
 
 # Section 5: Credential Lifecycle & Enforcement
 
@@ -557,7 +558,9 @@ A credential only helps when it is presented. It states what a verifier appraise
 
 Of the three, only the runtime credential issuer issues an agent credential in the sense of [Section 1.2](#12-core-concepts--definitions). A registration record is not a credential: its trust basis is registration, not appraisal of evidence, and a verifier can appraise it as evidence and credentials can reference it.
 
-Keeping these roles separate matters because they rotate on different clocks. Registration records are close to permanent, runtime credentials last minutes to hours, and access tokens often last seconds to minutes, especially for tool calls.
+These roles issue artifacts with different lifetimes. Registration records are close to permanent, runtime credentials last minutes to hours, and access tokens often last seconds to minutes, especially for tool calls.
+
+**Accountability.** The technical roles above identify who performs a function; deployments SHOULD separately name one accountable owner for each activity: registration approval, credential issuance, reference value approval, appraisal policy, relying-party trust policy, business action authorization, revocation and incident containment. Coordinate across organizations without treating a shared role as the final accountable party. Record the authenticated agent instance, principal, approval reference and request identifier in the audit trail.
 
 **Rotation and cascade.** When a registration record is revoked, credentials derived from it lose their basis. Profiles SHOULD state whether derived credentials are invalidated immediately or run to a maximum lifetime; high-sensitivity operations SHOULD cascade immediately ([Section 5.3](#53-expiry-and-revocation)).
 
@@ -567,46 +570,46 @@ Keeping these roles separate matters because they rotate on different clocks. Re
 
 Possession proves a key was used, not that it belongs to the intended software, so the runtime credential issuer requires attestation evidence before issuance and records the result in the assurance basis ([Section 2.2](#22-how-far-a-relying-party-can-trust-it)). An instance credential belongs to one instance: a re-created process presents a new key and re-attests rather than reusing what the previous instance held, and credentials bound to a rotated key cease to be presentable.
 
-A relying party must verify the signature before it can check possession, since the key it checks against is inside the credential. The rule is about reliance, not parse order: no claim may be relied on for an authorization decision until holder binding is verified, and a credential whose signature verifies but whose binding fails is recorded as a replay.
+A relying party must verify the signature before it can check possession, since the key it checks against is inside the credential. The rule is about reliance, not parse order: no claim may be relied on for an authorization decision until holder binding is verified, and a credential whose signature verifies but whose binding fails is denied and recorded as a holder-binding failure (which may indicate replay).
 
-**Credential scoping.** Three constraints compose on every credential. Task binding limits it to the work delegated, through the delegation scope ([Section 2.1](#21-what-an-agent-credential-carries)). Runtime binding limits who can present it, through holder binding and an audience restricted to the exact resource. Policy binding limits when it is honored, since the enforcement point re-evaluates live policy on each use rather than trusting the conditions at issuance. Each covers a gap the others leave: a credential that is task-scoped but not runtime-bound can be stolen and used, and one that is runtime-bound but not policy-bound can outlive the conditions that justified it.
+**Credential scoping.** A credential describes appraised claims. Where it carries task or delegation claims, those claims must be checked against the current authorization grant. The presentation or credential must be bound to the intended relying party. Local policy must be evaluated for every protected action, rather than relying on the conditions at issuance.
 
 Policy binding is why decisions are per action, not per session: an agent that attested at session start to read a low-sensitivity file has not thereby cleared the bar for a high-sensitivity write later. Re-evaluation is triggered by appraisal age ([Section 2.2](#22-how-far-a-relying-party-can-trust-it)), a more sensitive action, a changed composition fingerprint ([Section 3.1](#31-identifying-the-agent)), a push signal ([Section 5.3](#53-expiry-and-revocation)), re-instantiation or key rotation, and a change in the delegation chain.
 
 **Validation at enforcement points.** A PEP in front of every tool or service, backed by a separate PDP, evaluates on every call:
 
 1. Transport check.
-2. Credential validation: signature, issuer, audience, expiry, status, and, where present, that the delegation chain is well-formed and within its bounds ([Section 2.1](#21-what-an-agent-credential-carries)).
+2. Credential validation: signature, issuer authority for the profile, intended recipient (audience or presentation binding), validity interval, status, and, where present, that the delegation chain is well-formed and within its bounds ([Section 2.1](#21-what-an-agent-credential-carries)).
 3. Holder binding.
-4. Assurance basis against the minimum tier and maximum appraisal age.
-5. PDP policy over the credential's claims and the request, including any delegated scope, authored and versioned centrally, for example in Cedar [[CEDAR](https://www.cedarpolicy.com/)] or Rego [[OPA-REGO](https://www.openpolicyagent.org/docs/policy-language)].
+4. Claim-specific assurance basis against the accepted appraisal policy, evidence source and freshness requirements.
+5. PDP policy over the credential's claims and the specific request, including verified delegated scope where required. Credential acceptance is not final action authorization. Policy can be expressed for example in Cedar [[CEDAR](https://www.cedarpolicy.com/)] or Rego [[OPA-REGO](https://www.openpolicyagent.org/docs/policy-language)].
 6. Audit record.
 
 Steps 3 and 4 are what agents add to the familiar resource-server pattern of [Section 4.2](#42-crossing-domains). [Appendix F](#appendix-f-sample-enforcement-policy) gives a sample policy.
 
-**Acceptance thresholds.** A relying party sets a per-resource threshold that scales with blast radius: a read-only tool can accept the software tier, while a payment-initiating tool should require the strongest tier available. It applies the threshold to the assurance basis ([Section 2.2](#22-how-far-a-relying-party-can-trust-it)) and, where present, a risk and trust score ([Section 2.1](#21-what-an-agent-credential-carries)). A pass/fail result reflects the verifier's appraisal policy, not the relying party's, so it SHOULD carry its assurance basis, letting a later, more sensitive action be held to a higher bar.
+**Acceptance requirements.** A relying party chooses the required claim profiles, approved appraisal policies, acceptable evidence sources and maximum evidence age for an operation. A payment operation may require a verified ownership claim, approved runtime composition and separate authorization for the specific payment, including its limits. No evidence source substitutes for other required claims. The relying party MUST reject future appraisal times outside an explicitly allowed clock skew and MUST deny when required evidence is missing or stale.
 
 **Failure handling.** A check that is skipped when it cannot be completed is not a control. Where a relying party cannot complete a step (an unreachable verifier, an unfetchable key set, a timed-out status check, an unresolvable credential or evidence reference, a silent PDP), it MUST deny: fail-safe defaults [[SALTZER-SCHROEDER](https://doi.org/10.1109/PROC.1975.9939)].
 
-Availability exceptions are acceptable only if explicit, scoped to named resources, time-bounded, and recorded distinctly in the audit record, since an exception invisible in the record becomes permanent.
+Availability exceptions require a separately approved degraded-mode policy, scoped resources, time bounds and audit records. They MUST NOT bypass required credential or authorization checks for protected actions.
 
 External error responses SHOULD be coarse, carrying a correlation identifier, with the specific failure recorded internally, because naming the failed check tells an attacker what the relying party requires; a failure the caller can act on, such as an unrecognized profile or a missing required claim, MAY be named.
 
-**Hand-off to access secrets.** Validation ends at the boundary drawn in [Section 1.1](#11-scope). Once the agent credential has passed, the request may use an access secret, such as an OAuth access token or an API key, to reach the resource. How those secrets are issued and exchanged is out of scope, but two rules at the boundary are not. First, a relying party MUST NOT authorize an agent call on an access secret alone, without verifying the agent credential. Second, the model never sees a live secret, since prompt injection can make a model echo anything in its context. The orchestrator holds the secrets, injects them at the transport layer when a tool call needs one, so the model sees only the tool name and arguments, and removes any secret from responses before they return to the model.
+**Hand-off to authorization and access secrets.** Credential validation determines whether appraised claims are acceptable under relying-party policy. It does not grant access. Before executing a protected action, the resource owner MUST enforce an independently verified authorization for the actual request, including the target, action, applicable parameters, principal and delegation scope. For consequential transactions, authorization must be bound to the approved transaction and enforce replay or duplicate-execution protections. DPoP binds OAuth tokens to a key and covers the request URI and method, not general headers or the body [[RFC9449, Section 11.7](https://www.rfc-editor.org/rfc/rfc9449#section-11.7)]. Where message integrity is needed across intermediaries, use a protocol that protects the necessary request components. The orchestrator holds access secrets outside the model's context and injects them at the transport boundary. It must prevent their disclosure through responses, logs and other outputs.
 
-Common anti-patterns break these rules: passing a bearer token as a tool-call argument, which puts it in the model's context and logs; static, long-lived API keys handed to the agent at startup, which stay usable indefinitely if stolen; and forwarding a received token unchanged to downstream services, which collapses the trust boundary between hops (a confused deputy). On multi-hop calls, a received access token is exchanged rather than forwarded: for a token narrowed to the next resource [[RFC8693](https://www.rfc-editor.org/rfc/rfc8693)], or, within one trust domain, for a Transaction Token [[draft-ietf-oauth-transaction-tokens](https://datatracker.ietf.org/doc/draft-ietf-oauth-transaction-tokens/)] that binds every hop to the original transaction.
+Common anti-patterns break these rules: passing a bearer token as a tool-call argument, which puts it in the model's context and logs; static, long-lived API keys handed to the agent at startup, which stay usable indefinitely if stolen; and forwarding a received token unchanged to downstream services, which can bypass intended audience restrictions and create confused-deputy risk. Where the next hop requires different authority or audience, use token exchange or an equivalent scoped grant rather than forwarding the received token: for a token narrowed to the next resource [[RFC8693](https://www.rfc-editor.org/rfc/rfc8693)], or, within one trust domain, for a Transaction Token [[draft-ietf-oauth-transaction-tokens](https://datatracker.ietf.org/doc/draft-ietf-oauth-transaction-tokens/)] that binds every hop to the original transaction.
 
 ## 5.3 Expiry and Revocation
 
 Revocation is layered. Short lifetime is the primary control: composition and posture claims go stale as parts change and SHOULD be short-lived, and credentials that live minutes to a few hours, as SPIFFE SVIDs do [[SPIFFE](https://spiffe.io/docs/latest/spiffe-about/overview/)], MAY rely on expiry alone. Longer-lived credentials SHOULD carry a revocation reference: a W3C Bitstring Status List [[W3C-BITSTRING](https://www.w3.org/TR/vc-bitstring-status-list/)] entry for VCs, or a CRL [[RFC5280](https://www.rfc-editor.org/rfc/rfc5280)] or OCSP responder [[RFC6960](https://www.rfc-editor.org/rfc/rfc6960)] for X.509. This paper treats expiry and revocation as final; temporary suspension, such as the X.509 certificateHold reason code or a status list entry with the suspension purpose, is out of scope.
 
-Push signals make a credential revocable before it expires. An OpenID SSF [[SSF](https://openid.net/specs/openid-sharedsignals-framework-1_0-final.html)] transmitter can push CAEP [[CAEP](https://openid.net/specs/openid-caep-1_0-final.html)] or RISC [[RISC](https://openid.net/specs/openid-risc-1_0-final.html)] events, such as session revoked or account disabled, to subscribed relying parties, which MUST treat them as superseding cached authorization state, including for unexpired credentials. Delivery is best-effort: a relying party cannot conclude from the absence of a signal that nothing changed, and an unavailable signal channel falls under the fail-closed rule ([Section 5.2](#52-presentation-and-validation)).
+Push signals make a credential revocable before it expires. An OpenID SSF [[SSF](https://openid.net/specs/openid-sharedsignals-framework-1_0-final.html)] transmitter can push CAEP [[CAEP](https://openid.net/specs/openid-caep-1_0-final.html)] or RISC [[RISC](https://openid.net/specs/openid-risc-1_0-final.html)] events, such as session revoked or account disabled, to subscribed relying parties, which MUST treat them as superseding cached authorization state, including for unexpired credentials. Delivery is best-effort: a relying party cannot conclude from the absence of a signal that nothing changed, and an unavailable required signal channel falls under the fail-closed rule ([Section 5.2](#52-presentation-and-validation)).
 
-Revocation SHOULD cascade along the delegation chain: a signal for any identifier in a chain stops acceptance of every credential carrying that chain. It SHOULD NOT cascade across tenants sharing a host. Profiles SHOULD state whether revoking a session credential invalidates task credentials issued under it, and deployments SHOULD provide one fast path that revokes every credential tied to an identifier and blocks new issuance. Revocation MUST NOT destroy the record of prior validity, so an auditor can interpret what was true at the time of an action ([Section 4.1](#41-where-agents-need-credentials)).
+Revocation SHOULD cascade along the delegation chain: a signal for any identifier in a chain stops acceptance of every credential carrying that chain. It SHOULD NOT cascade solely because tenants share a host; shared infrastructure or issuer compromise may require broader containment. Profiles SHOULD state whether revoking a session credential invalidates task credentials issued under it, and deployments SHOULD provide one fast path that revokes every credential tied to an identifier and blocks new issuance. Deployments SHOULD specify and test a maximum time from detection to revocation enforcement, including downstream grants, cached decisions, active sessions, running tasks and prevention of reissuance. Revocation does not undo completed transactions; incident response must address their consequences. Revocation MUST NOT destroy the record of prior validity, so an auditor can interpret what was true at the time of an action ([Section 4.1](#41-where-agents-need-credentials)).
 
 # Section 6: Threat Models & Recommendations
 
-Sections [2](#section-2-credential-taxonomy) to [5](#section-5-credential-lifecycle--enforcement) defined what an agent credential carries, how it is named, bound and packaged, where it is presented, and how it is validated and ended. This section turns those mechanisms around and asks what they defend against: which threats they address, which remain open, and what the CoSAI working group ("the group") should standardize next.
+Sections [2](#section-2-credential-taxonomy) to [5](#section-5-credential-lifecycle--enforcement) defined what an agent credential carries, how it is named, bound and packaged, where it is presented, and how it is validated and ended. This section evaluates which threats they address, which remain open, and what the CoSAI working group ("the group") should standardize next.
 
 ## 6.1 Threats Addressed
 
@@ -614,14 +617,14 @@ Sections [2](#section-2-credential-taxonomy) to [5](#section-5-credential-lifecy
 
 The access secrets that [Section 1.1](#11-scope) leaves to existing mechanisms remain out of scope. The starting point is the threat themes of the CoSAI Agentic IAM paper [[COSAI-AIAM, Section 2.2](https://www.coalitionforsecureai.org/wp-content/uploads/2026/04/agentic-identity-and-access-control.pdf)], which this paper builds on.
 
-**Adversaries and assumptions.** Each attestation tier of [Section 2.2](#22-how-far-a-relying-party-can-trust-it) holds against a different adversary. The software tier holds only against a remote attacker, the platform tier also against local software such as a compromised agent process, and the hardware tier, depending on implementation, sometimes also against a privileged operator. Trusted issuers and verifiers are assumed honest, with uncompromised keys; a compromised issuer is addressed only by revocation ([Section 5.3](#53-expiry-and-revocation)) once known.
+**Adversaries and assumptions.** The evidence sources in [Section 2.2](#22-how-far-a-relying-party-can-trust-it) have different threat models and measurement scopes. Trusted issuers and verifiers are assumed honest, with uncompromised keys. Their compromise invalidates the assurance derived from them; deployments need protected signing keys, segregated administrative authority, controlled appraisal policies and reference values, monitoring, and a process to stop issuance, distrust compromised keys and revoke affected credentials.
 
-**The agent as adversary.** The agent itself is not assumed honest. It may be malicious by construction, for example through a malicious skill, or hijacked at runtime, for example through prompt injection. A credential does not prevent either from acting. It narrows what such an agent can do and makes its actions accountable:
+**The agent as adversary.** The agent itself is not assumed honest. It may be malicious by construction, for example through a malicious skill, or hijacked at runtime, for example through prompt injection. A credential does not prevent either from acting. When paired with non-bypassable authorization and enforcement, credentials can limit authority and support attribution:
 
 - it cannot impersonate another agent without that agent's key ([Section 3.2](#32-key-binding-profiles-and-packaging));
 - a relying party can refuse an agent whose composition or skills do not match approved references ([Section 2.1](#21-what-an-agent-credential-carries));
 - its authority is bounded by its delegation chain and checked on every call ([Section 2.1](#21-what-an-agent-credential-carries), [Section 5.2](#52-presentation-and-validation));
-- its actions are attributed to it, not to the human or service it acts for ([Section 4.1](#41-where-agents-need-credentials));
+- its actions can be attributed to the authenticated agent instance and correlated with the principal on whose behalf it acts ([Section 4.1](#41-where-agents-need-credentials));
 - once its behavior is detected, by an observer ([Section 4.3](#43-putting-credentials-to-work)) or otherwise, it can be revoked along its chain ([Section 5.3](#53-expiry-and-revocation)).
 
 What a credential cannot reach is an agent that stops presenting ([Section 4.4](#44-where-credentials-fall-short)), or one that behaves maliciously under an approved composition ([gap 8](#62-open-gaps-and-recommendations)). A drifted agent can still present a credential that has not expired, which is why appraisal age matters ([row 8](#61-threats-addressed)).
@@ -654,12 +657,12 @@ Table 3 shows that most threats are addressed only partly, or only once a missin
 
 1. **No credential carrier at MCP tool-call time ([Section 4.3](#43-putting-credentials-to-work)).** MCP's authorization layer carries OAuth access tokens but defines no carrier for the agent credential. The group SHOULD recommend to the MCP maintainers a binding that carries an agent credential and its proof of possession with a tool call, with claims relied on only after possession is verified.
 2. **Evaluation claims are not self-describing ([Section 4.3](#43-putting-credentials-to-work)).** Evaluation credentials SHOULD carry their reference values and evaluation identity, and the group SHOULD propose a registry of evaluation identifiers to resolve them against.
-3. **No shared assurance ladder outside this paper ([Section 2.2](#22-how-far-a-relying-party-can-trust-it)).** AR4SI [[draft-ietf-rats-ar4si](https://datatracker.ietf.org/doc/draft-ietf-rats-ar4si/)] standardizes per-aspect trustworthiness claims, such as instance identity, configuration, executables and hardware, graded affirming, warning or contraindicated, and EAR ([Section 3.2](#32-key-binding-profiles-and-packaging)) carries them. AR4SI grades the outcome of an appraisal, not where its evidence is rooted, and covers only hardware-rooted attesting environments, so it has no equivalent of the software and platform tiers. Profiles SHOULD use the tiers and assurance basis of [Section 2.2](#22-how-far-a-relying-party-can-trust-it), and where EAR is used SHOULD express the result as AR4SI trustworthiness claims. The group SHOULD state how the tiers relate to the IALs of NIST SP 800-63 [[NIST-SP-800-63](https://csrc.nist.gov/pubs/sp/800/63/4/final)], which the CoSAI Agentic IAM paper uses for provisioning [[COSAI-AIAM, Section 3.5](https://www.coalitionforsecureai.org/wp-content/uploads/2026/04/agentic-identity-and-access-control.pdf)]; a starting proposal is that agents provisioned at IAL2 or above require at least the platform tier.
-4. **Conclusion-only credentials break at untrusted hops ([Section 4.2](#42-crossing-domains)).** Carrying or resolving evidence is a SHOULD. The group should decide whether it becomes a MUST for cross-organization hops.
-5. **Delegation chains are reconstructable but not tamper-evident ([Section 2.1](#21-what-an-agent-credential-carries)).** A relying party can rebuild who acted for whom, but cannot tell whether a hop altered the chain. The group SHOULD define how a delegation credential carries the originating principal unchanged from the first hop and a chain identifier that every hop binds to.
-6. **Revocation loses history and stops where no push channel is shared ([Section 5.3](#53-expiry-and-revocation)).** Revocation must not destroy the record of prior validity ([Section 5.3](#53-expiry-and-revocation)), so a status entry MUST record the time of revocation, not only a current state, and profiles SHOULD state revocation scope. Where propagation stops, only lifetime bounds the chain.
-7. **Composition and profiles are not yet standardized ([Section 3.1](#31-identifying-the-agent), [Section 3.2](#32-key-binding-profiles-and-packaging)).** The group SHOULD version the agent-composition profile ([Section 2.1](#21-what-an-agent-credential-carries)), standardize the fingerprint computation ([Section 3.1](#31-identifying-the-agent)), and maintain an interim profile registry in the CoSAI repository until a permanent, openly governed home is found. Registry governance is the hard part and SHOULD be raised as a working-group question, not assumed solved. Related work such as draft-heigh-wimse-workload-identity-metadata [[draft-heigh-wimse-workload-identity-metadata](https://datatracker.ietf.org/doc/draft-heigh-wimse-workload-identity-metadata/)] may supply the delivery mechanism, and the group will explore working with such parallel initiatives. Every profile's verification rules SHOULD restate the score fields of [Section 2.1](#21-what-an-agent-credential-carries) and the fail-closed rule of [Section 5.2](#52-presentation-and-validation).
-8. **Credentials alone do not reach every threat ([Section 4.4](#44-where-credentials-fall-short)).** Non-presenting agents and credential-stripping intermediaries are outside cooperative presentation, and no observer ([Section 4.3](#43-putting-credentials-to-work)) sits at the instruction layer where behavior is redirected (see [Appendix G](#appendix-g-motivating-incidents), malicious skills), so malicious behavior or drift under an approved composition is not attestable: a skill can match its approved digest and still carry an undocumented feature. The paper proposes no control for these.
+3. **Claim-specific assurance profiles ([Section 2.2](#22-how-far-a-relying-party-can-trust-it)).** AR4SI [[draft-ietf-rats-ar4si](https://datatracker.ietf.org/doc/draft-ietf-rats-ar4si/)] defines per-aspect trustworthiness claims and EAR carries them. The group SHOULD define evidence sources, appraisal policies and freshness requirements for each proposed credential profile, without ranking unrelated claims on a common scale. NIST SP 800-63A-4 identity assurance levels apply to natural persons, not workload attestation. Where an agent is provisioned or approved by a person, the assurance of that person's identity and authentication is a separate input to the agent's governance record [[NIST-SP-800-63A](https://pages.nist.gov/800-63-4/sp800-63a.html)].
+4. **Conclusion-only credentials break at untrusted hops ([Section 4.2](#42-crossing-domains)).** Carrying or resolving evidence is a SHOULD. The group should determine when it becomes a MUST for cross-organization hops.
+5. **Delegation chains are reconstructable but not tamper-evident ([Section 2.1](#21-what-an-agent-credential-carries)).** The group SHOULD define authenticated linkage of the originating principal, each actor, authority bounds, audience and validity interval at each hop.
+6. **Revocation history and propagation ([Section 5.3](#53-expiry-and-revocation)).** The issuer or status service MUST maintain an authenticated historical record of revocation time in addition to current status. Profiles SHOULD define revocation scope and propagation requirements.
+7. **Composition and profiles are not yet standardized ([Section 3.1](#31-identifying-the-agent), [Section 3.2](#32-key-binding-profiles-and-packaging)).** The group SHOULD version the agent-composition profile, standardize fingerprint computation and maintain an interim profile registry. Registry governance remains open. Related work such as [[draft-heigh-wimse-workload-identity-metadata](https://datatracker.ietf.org/doc/draft-heigh-wimse-workload-identity-metadata/)] may supply the delivery mechanism.
+8. **Credentials alone do not reach every threat ([Section 4.4](#44-where-credentials-fall-short)).** An observer may lack visibility into the instruction layer. A skill can match its approved digest and still contain malicious behavior. Runtime monitoring, non-bypassable mediation and containment are complementary controls outside this credential framework.
 
 # References
 
@@ -678,6 +681,7 @@ Table 3 shows that most threats are addressed only partly, or only once a missin
 - **[MACAROONS]** Birgisson, A., Politz, J. G., Erlingsson, Ú., Taly, A., Vrable, M., and Lentczner, M., "Macaroons: Cookies with Contextual Caveats for Decentralized Authorization in the Cloud", NDSS 2014. <https://www.ndss-symposium.org/ndss2014/programme/macaroons-cookies-contextual-caveats-decentralized-authorization-cloud/>
 - **[MCP]** Model Context Protocol, "Authorization", specification revision 2026-07-28. <https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization>
 - **[NIST-SP-800-63]** NIST, "Digital Identity Guidelines", SP 800-63-4, July 2025; identity assurance levels in SP 800-63A-4. <https://csrc.nist.gov/pubs/sp/800/63/4/final>
+- **[NIST-SP-800-63A]** NIST, *Digital Identity Guidelines: Identity Proofing and Enrollment*, SP 800-63A-4. <https://pages.nist.gov/800-63-4/sp800-63a.html>
 - **[OASF]** AGNTCY, "Open Agentic Schema Framework (OASF)". <https://docs.agntcy.org/oasf/open-agentic-schema-framework/>
 - **[ODIS]** CoSAI Workstream 4, "Open Delegation & Identity Standard (ODIS)", contributor draft (work in progress). <https://github.com/cosai-oasis/ws4-odis>
 - **[OPA-REGO]** Open Policy Agent, "Policy Language" (Rego). <https://www.openpolicyagent.org/docs/policy-language>
@@ -718,7 +722,7 @@ Table 3 shows that most threats are addressed only partly, or only once a missin
 - **[draft-ietf-oauth-transaction-tokens]** "Transaction Tokens", IETF OAuth WG Internet-Draft draft-ietf-oauth-transaction-tokens-11, July 2026 (work in progress). <https://datatracker.ietf.org/doc/draft-ietf-oauth-transaction-tokens/>
 - **[draft-ietf-oauth-v2-1]** "The OAuth 2.1 Authorization Framework", IETF OAuth WG Internet-Draft draft-ietf-oauth-v2-1-16, September 2026 (work in progress). <https://datatracker.ietf.org/doc/draft-ietf-oauth-v2-1/>
 - **[draft-ietf-rats-ar4si]** "Attestation Results for Secure Interactions", IETF RATS WG Internet-Draft draft-ietf-rats-ar4si-11, October 2026 (work in progress). <https://datatracker.ietf.org/doc/draft-ietf-rats-ar4si/>
-- **[draft-ietf-rats-ear]** "EAT Attestation Results", IETF RATS WG Internet-Draft draft-ietf-rats-ear-05, November 2026 (work in progress). <https://datatracker.ietf.org/doc/draft-ietf-rats-ear/>
+- **[draft-ietf-rats-ear]** "EAT Attestation Results", IETF RATS WG Internet-Draft draft-ietf-rats-ear-05, November 2026 (work in progress). <https://datatracker.ietf.org/doc/html/draft-ietf-rats-ear-05>
 - **[draft-ietf-wimse-aims]** Kasselman, P., et al., "AI Identity Management System", IETF WIMSE WG Internet-Draft draft-ietf-wimse-aims-00, September 2026 (work in progress). <https://datatracker.ietf.org/doc/draft-ietf-wimse-aims/>
 - **[draft-ietf-wimse-arch]** "Workload Identity in a Multi System Environment (WIMSE) Architecture", IETF WIMSE WG Internet-Draft draft-ietf-wimse-arch-08, July 2026 (work in progress). <https://datatracker.ietf.org/doc/draft-ietf-wimse-arch/>
 - **[draft-ietf-wimse-http-signature]** "WIMSE Workload-to-Workload Authentication with HTTP Signatures", IETF WIMSE WG Internet-Draft draft-ietf-wimse-http-signature-07, September 2026 (work in progress). <https://datatracker.ietf.org/doc/draft-ietf-wimse-http-signature/>
@@ -833,7 +837,7 @@ RATS describes two ways for results to reach a relying party [[RFC9334, Section 
 
 # Appendix C: Named Credential Profiles
 
-A profile is a fixed set of fields with defined semantics, so that relying parties can request and appraise a credential by name ([Section 2.1](#21-what-an-agent-credential-carries)). A credential MUST name its profile ([Section 3.2](#32-key-binding-profiles-and-packaging)). The table lists the profiles named in this paper. The names are working names: until the group maintains a profile registry ([gap 7](#62-open-gaps-and-recommendations)), they are not registered, and the field lists are illustrative.
+A profile is a fixed set of fields with defined semantics, so that relying parties can request and appraise a credential by name ([Section 2.1](#21-what-an-agent-credential-carries)). A credential MUST identify its agreed profile and version ([Section 3.2](#32-key-binding-profiles-and-packaging)). The table lists the profiles named in this paper. The names are working names for illustrative v1 profiles; actual interoperable implementations need versioned schemas and agreed verification rules. Until the group maintains a profile registry ([gap 7](#62-open-gaps-and-recommendations)), they are not registered.
 
 *Table: Profiles named in this paper*
 
@@ -1119,9 +1123,9 @@ Signature:        <proof over all above fields>
 
 The agent runs in an AMD SEV-SNP [[AMD-SEV](https://docs.amd.com/v/u/en-US/SEV-SNP-strengthening-vm-isolation-with-integrity-protection-and-more)] confidential virtual machine, started with measured direct boot. The hardware measures the firmware (`ovmf`) and, through it, the kernel, initrd and kernel command line (`append`) into the launch measurement of the attestation report. The root filesystem is not measured directly: it is covered because its dm-verity root hash (`rootfs`) is part of the measured command line. The verifier compares these values against the approved images and records the outcome in `result`, whose `method` names the kind of evidence appraised.
 
-The agent generates its holder key inside the virtual machine and places a hash of the public key in the report's REPORT_DATA field. The verifier checks that this hash matches the subject key. That check is what ties the credential's key to the attested machine: without it, the report would show that an approved image booted, but not that the key presenting the credential lives inside it. The `evidence` entry carries a digest of the report, so the result can be traced to what produced it ([Section 1.2](#12-core-concepts--definitions)).
+The agent generates its holder key inside the virtual machine and requests a fresh attestation report binding a verifier challenge and a hash of the holder public key to REPORT_DATA, using a profile-defined encoding. The verifier checks the endorsement chain, launch measurement, challenge and key binding. The key hash alone does not prove that the private key was generated within the guest or that it cannot be exported; the verifier needs independent evidence of key custody for those claims. The `evidence` entry carries a digest of the report.
 
-This is the hardware tier ([Section 2.2](#22-how-far-a-relying-party-can-trust-it)). It holds against a remote attacker, local software, and a privileged operator: nothing running in software, including the host operating system, can produce a valid report for a different image or key. It does not hold against the physical owner of the machine, the bound that [Section 1.2](#12-core-concepts--definitions) places on a hardware-rooted result. The credential attests one booted instance, so it is short-lived: a re-created instance re-attests and receives a new credential ([Section 5.2](#52-presentation-and-validation)).
+This is hardware-rooted evidence of a specified launch state, subject to the platform's threat model. It does not establish the agent's current runtime state, behavior, delegated authority or the confidentiality of an exportable key. A recreated instance re-attests with a new key and receives a new credential. The example assumes a fresh report and successful verification; the field lists show the appraised result rather than the full attestation protocol.
 
 ```
 Subject:          "did:key:<subject-pubkey>"     // also the holder key
@@ -1244,87 +1248,91 @@ Signature:        <proof over all above fields>
 
 # Appendix F: Sample Enforcement Policy
 
-This sample shows how a relying party might express the six validation steps of [Section 5.2](#52-presentation-and-validation) for tool calls, with acceptance thresholds that scale with blast radius. It is illustrative, not normative, and the field names are not part of any profile.
+This illustrative policy evaluates credential requirements separately from authorization. The field names are normalized internal representations, not a proposed wire format. The PEP MUST verify issuer authority for each profile, signature, validity interval, recipient binding, status and holder proof before passing claims to the PDP. It must obtain the operation class and request identifier from trusted resource policy and bind its validation results to the same request and authenticated instance. Agent-supplied validation flags or sensitivity labels MUST NOT be trusted.
 
-The PEP performs the transport check, credential validation, holder binding and audit (steps 1, 2, 3 and 6) itself, and passes their outcomes and the credential's claims to the PDP. The PDP applies the assurance basis and policy checks (steps 4 and 5).
-
-**PEP configuration.**
+The PDP selects the required profiles for the operation and evaluates each against its own accepted appraisal policies, evidence sources and freshness limits. The configuration below uses example policy identifiers and is not a complete production policy.
 
 ```json
 {
-  "policy_id": "tool-invoke/v1",
-  "match": { "resource_type": "tool", "action": "invoke" },
-  "credential": {
-    "accepted_profiles": ["registry-membership", "golden-image", "approved-skills"],
-    "issuer_allowlist": ["did:key:<verifier-pubkey>"],
-    "audience": "https://tools.example.com/",
-    "check_status_when_present": true,
-    "max_delegation_depth": 3
-  },
-  "holder_binding": { "any_of": ["mtls", "http-message-signatures", "dpop"] },
-  "thresholds": {
-    "read-only": { "min_attestation_tier": "software", "max_appraisal_age_seconds": 3600 },
-    "write":     { "min_attestation_tier": "platform", "max_appraisal_age_seconds": 900 },
-    "payment":   { "min_attestation_tier": "hardware", "max_appraisal_age_seconds": 300 }
-  },
-  "on_allow": { "audit": "allow" },
-  "on_deny":  { "audit": "deny",  "response": { "status": 403, "body": "correlation_id" } },
-  "on_error": { "audit": "error", "response": { "status": 403, "body": "correlation_id" },
-                "decision": "deny" }
+  "requirements": {
+    "read-only": [
+      {"profile": "registry-membership", "policy": "registry-membership/v1",
+       "sources": ["software"], "max_age_seconds": 3600}
+    ],
+    "write": [
+      {"profile": "verified-ownership", "policy": "verified-ownership/v1",
+       "sources": ["software", "platform"], "max_age_seconds": 900},
+      {"profile": "approved-skills", "policy": "approved-skills/v1",
+       "sources": ["platform"], "max_age_seconds": 900}
+    ],
+    "payment": [
+      {"profile": "verified-ownership", "policy": "verified-ownership/v1",
+       "sources": ["software", "platform"], "max_age_seconds": 300},
+      {"profile": "golden-image", "policy": "golden-image/v1",
+       "sources": ["hardware"], "max_age_seconds": 300}
+    ]
+  }
 }
 ```
 
-The `on_error` entry is the fail-closed rule: an unreachable verifier, an unfetchable key set, a timed-out status check, or a PDP that does not answer leads to a deny. The response carries only a correlation identifier, and the specific failure is recorded in the audit record.
+In this example, issuer and profile validation includes checking the appraisal result against the expected property and approved references. Each requirement refers to one normalized claim and its corresponding assurance basis. A hardware-rooted image result cannot satisfy a requirement for ownership or approved skills. The requirements are illustrative; deployments must select profiles and controls based on their own risks.
 
-**PDP rule**, in Rego [[OPA-REGO](https://www.openpolicyagent.org/docs/policy-language)]:
+**Credential evaluation**, in Rego v1 [[OPA-REGO](https://www.openpolicyagent.org/docs/policy-language)]:
 
 ```rego
 package agent.tool_invoke
 
-# data holds accepted_profiles, thresholds and max_delegation_depth from the PEP configuration.
+import rego.v1
 
-default allow := false
+default credential_requirements_satisfied := false
 
-tier_rank := {"software": 1, "platform": 2, "hardware": 3}
+requirements := data.requirements[input.operation_class]
 
-# Without an assurance basis, a credential is no stronger than the software tier (Section 2.2).
-tier := t if {
-    t := input.credential.assurance_basis.attestation_tier
-} else := "software"
-
-threshold := data.thresholds[input.resource.sensitivity]
-
-# An absent appraisal time leaves this undefined, so the rule denies.
-appraisal_age_seconds := (time.now_ns() - time.parse_rfc3339_ns(input.credential.assurance_basis.appraisal_time)) / 1000000000
-
-result_affirmed if input.credential.result == true
-
-result_affirmed if input.credential.result.value == true
-
-within_delegation_bounds if not input.credential.delegation
-
-within_delegation_bounds if {
-    input.credential.delegation.depth <= data.max_delegation_depth
+meets(requirement) if {
+    some c in input.validated_claims
+    c.validation_ok == true
+    c.request_id == input.request_id
+    c.subject_instance_id == input.subject_instance_id
+    c.profile == requirement.profile
+    c.appraisal_policy == requirement.policy
+    c.evidence_source in requirement.sources
+    c.result_affirmed == true
+    age := (time.now_ns() - time.parse_rfc3339_ns(c.appraisal_time)) / 1000000000
+    age >= 0
+    age <= requirement.max_age_seconds
 }
 
-allow if {
-    # Steps 1 to 3, reported by the PEP
-    input.checks.transport_ok
-    input.checks.credential_valid
-    input.checks.holder_binding_verified
-
-    # Step 4: assurance basis against the resource's threshold
-    tier_rank[tier] >= tier_rank[threshold.min_attestation_tier]
-    appraisal_age_seconds <= threshold.max_appraisal_age_seconds
-
-    # Step 5: policy over the credential's claims and the request
-    input.credential.profile in data.accepted_profiles
-    result_affirmed
-    within_delegation_bounds
+credential_requirements_satisfied if {
+    input.checks.transport_ok == true
+    input.checks.holder_binding_verified == true
+    count(requirements) > 0
+    every requirement in requirements {
+        meets(requirement)
+    }
 }
 ```
 
-Any input the rule cannot evaluate leaves `allow` false. The PEP treats a missing or late answer from the PDP the same way.
+The PEP treats a missing, ambiguous, erroneous or late decision as denial. It records credential validation and authorization as separate events, correlated by request identifier.
+
+**Action authorization.** Even when credential requirements are satisfied, the action MUST NOT execute unless the resource's authorization mechanism also approves the actual request. For a delegated payment, this includes the authenticated principal, verified delegation chain and narrowing of authority, current validity, approved transaction parameters and any required business approval. The resource must enforce transaction replay or duplicate-execution protection. This paper does not specify that authorization protocol. The PEP enforces both decisions; neither alone is sufficient.
+
+**Expected negative test cases.** These are acceptance criteria for an implementation of the example, not results of an executed test suite.
+
+| Scenario | Credential decision | Final action |
+|---|---|---|
+| Payment with a valid golden-image claim only | False | Deny |
+| Payment with two required claims but the ownership appraisal policy is unapproved | False | Deny |
+| Payment with required claims but one appraisal is older than 300 seconds | False | Deny |
+| Required claim has a future appraisal timestamp | False | Deny |
+| Required claim is bound to a different request or instance | False | Deny |
+| Holder binding fails or required validation is absent | False | Deny |
+| Unknown operation class or unavailable PDP | False or error | Deny |
+| All required payment claims valid; required delegation absent or chain invalid | True | Deny |
+| All required payment claims valid; payment parameters differ from approved transaction | True | Deny |
+| All required payment claims valid; transaction already executed | True | Deny |
+| All required payment claims valid; independent authorization and replay protections pass | True | Eligible to execute |
+
+`Eligible to execute` means that the illustrated checks passed; other resource-specific controls can still deny.
 
 # Appendix G: Motivating Incidents
 
@@ -1380,3 +1388,4 @@ Copyright © OASIS Open 2025\. All Rights Reserved. This document has been produ
 This document and translations of it may be copied and furnished to others, and derivative works that comment on or otherwise explain it or assist in its implementation may be prepared, copied, published, and distributed, in whole or in part, without restriction of any kind, provided that the above copyright notice and this section are included on all such copies and derivative works. The limited permissions granted above are perpetual and will not be revoked by OASIS or its successors or assigns. This document and the information contained herein is provided on an "AS IS" basis and OASIS DISCLAIMS ALL WARRANTIES, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO ANY WARRANTY THAT THE USE OF THE INFORMATION HEREIN WILL NOT INFRINGE ANY OWNERSHIP RIGHTS OR ANY IMPLIED WARRANTIES OF MERCHANTABILITY OR FITNESS FOR A PARTICULAR PURPOSE. OASIS AND ITS MEMBERS WILL NOT BE LIABLE FOR ANY DIRECT, INDIRECT, SPECIAL OR CONSEQUENTIAL DAMAGES ARISING OUT OF ANY USE OF THIS DOCUMENT OR ANY PART THEREOF. The name "OASIS" is a trademark of OASIS, the owner and developer of this document, and should be used only to refer to the organization and its official outputs. OASIS welcomes reference to, and implementation and use of, documents, while reserving the right to enforce its marks against misleading uses. Please see [https://www.oasis-open.org/policies-guidelines/trademark/](https://www.oasis-open.org/policies-guidelines/trademark/) for above guidance.  
    
 This is a Non-Standards Track Work Product. The patent provisions of the OASIS IPR Policy do not apply.
+
