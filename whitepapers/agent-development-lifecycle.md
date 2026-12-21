@@ -610,13 +610,16 @@ Participants in the lifecycle work from which this paper is drawn, listed alphab
 - Navneet Keshav, Lenovo
 - David LaBianca, Google
 - Valdez Ladd
+- Jeff Leva, AI Identity
 - Chooi Low
 - Victor Lu
 - Mike McPhee
 - Alan Messer
+- Dmytro Negodiuk, Negodiuk LLC
 - Nicolai Nielsen, Thomson Reuters
 - Karttik Panda
 - Swapnil Pawar, Apex Fintech Solutions
+- Tymofii Pidlisnyi, Agent Passport System
 - David Pierce
 - Susmitha Pillarisetty
 - Rithikha Rajamohan
