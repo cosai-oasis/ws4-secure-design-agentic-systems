@@ -582,8 +582,9 @@ A reader who disagrees with a phase is invited to attack the assumption it deriv
 - Raghu Yeluri, Intel
 - Alex Polyakov, Adversa AI
 
-**Editor**
+**Editors**
 
+- Emrick Donadei, Google
 - Courtenay Ngo, Microsoft
 
 **ADLC Special Interest Group (SIG) leads**
