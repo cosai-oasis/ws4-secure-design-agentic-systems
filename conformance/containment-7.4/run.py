@@ -1,20 +1,24 @@
-"""Grade every committed case with a published verifier. Read-only.
+"""Grade every committed case with a verifier command. Read-only.
 
 First check that section 7.4 still hashes to the digest in AGAINST, so a change
 to the rule cannot leave the cases green. Then, for each case file: check that
 it is a candidate case pinned to that digest, resolve the named Observed Effect
-record to its bytes, check the bytes against the pinned SHA-256, and hand the
-record and `checker_input` alone to `agent_evidence_verify.adjudicate` under the
-`evidence_sufficiency/v1` claim type. The verdict it returns is compared with
-`expected`, which never reaches the verifier. Nothing in the tree is written;
-any mismatch, missing record, hash mismatch or case pinned to other text exits
-non-zero. `--summary FILE` appends a plain account of the run to FILE, which CI
-shows on the run's summary page. `--paper FILE` reads section 7.4 from FILE
-instead of this checkout, for a branch that does not carry the paper.
+record to its bytes, and check the bytes against the pinned SHA-256. The
+verifier command gets one request per case on stdin, the record's path and the
+question (`property` and `context` from `checker_input`), and prints one JSON
+answer, which is compared with `expected`. Neither the expectation nor the case
+id reaches the verifier. README.md states the contract.
 
-The verifier and the records come only from installed packages,
-`agent-evidence-verify` and `agent-evidence-vectors`, at the releases
-requirements.txt pins by hash.
+`--verifier "COMMAND"` grades any implementation that keeps the contract. The
+default is reference_verifier.py, which runs agent-evidence-verify at the
+release requirements.txt pins by hash. Nothing in the tree is written; any
+mismatch, error, missing record, hash mismatch or case pinned to other text
+exits non-zero. `--summary FILE` appends a plain account of the run to FILE,
+which CI shows on the run's summary page. `--paper FILE` reads section 7.4 from
+FILE instead of this checkout, for a branch that does not carry the paper.
+
+The records come from the installed `agent-evidence-vectors` corpus, also
+pinned by hash in requirements.txt.
 """
 
 from __future__ import annotations
@@ -24,16 +28,19 @@ import hashlib
 import json
 import os
 import re
+import shlex
+import subprocess
 import sys
 import tempfile
 from importlib import metadata, resources
 from pathlib import Path
 from typing import Any
 
-from agent_evidence_verify import adjudicate
-from agent_evidence_verify.common import CaseError
-
 HERE = os.path.dirname(os.path.abspath(__file__))
+REFERENCE = os.path.join(HERE, "reference_verifier.py")
+DEFAULT_VERIFIER = [sys.executable, REFERENCE]
+# Seconds one verifier call may take before the case is an error of the run.
+TIMEOUT = 120
 
 # The text every case is graded against: the SHA-256 of section 7.4, from its
 # heading up to the next heading. A digest rather than a commit, because it can
@@ -46,32 +53,6 @@ AGAINST = {
     "text_sha256": "4b3b4a46bf8220542eb8a0cb290adbdbe9e15d37c7aa158dfbf160d885f01f48",
 }
 STATUS = "candidate"
-CLAIM_TYPE = "evidence_sufficiency/v1"
-# A CaseError whose text starts with one of these is a processing failure
-# under C2, named as the case files name it. Any other CaseError means the
-# harness built a bad input, which is an error of the run, never a verdict.
-FAILURES = {
-    "malformed_record: ": "MalformedEvidence",
-    "unsupported_property: ": "UnsupportedVerification",
-    "candidate_input: ": "CandidateInputError",
-}
-# The verifier's common decision for each claim-level answer.
-DECISION = {
-    "pass": "supported",
-    "absent": "supported",
-    "fail": "contradicted",
-    "present": "contradicted",
-    "not_established": "not_established",
-    "pending": "not_established",
-}
-CONTEXT_KEYS = (
-    "anchored_commitment_digest",
-    "producer_capability",
-    "producer",
-    "independence_evidence",
-)
-
-
 def section_digest(text: str) -> str | None:
     """The digest of section 7.4 in `text`, or None if it has no such section."""
     found = re.search(r"^### 7\.4 .*?(?=^#{1,3} )", text, re.MULTILINE | re.DOTALL)
@@ -98,84 +79,55 @@ def text_problem(digest: str | None) -> str | None:
     )
 
 
-def record_bytes(vector: str) -> bytes:
+def record(case: dict[str, Any]) -> bytes:
+    """The bytes of the case's record, checked against the digest the case pins."""
+    ref = case["checker_input"]["evidence"]["observed_effect"]
     published = resources.files("agent_evidence_vectors").joinpath(
-        "corpora", "vectors-observed-effect", "statements", f"{vector}.json"
+        "corpora", "vectors-observed-effect", "statements", f"{ref['vector']}.json"
     )
     if not published.is_file():
-        raise FileNotFoundError(f"record {vector} is not in the installed corpus")
-    return published.read_bytes()
-
-
-def build_input(case: dict[str, Any]) -> dict[str, Any]:
-    """The verifier's input: the record's bytes plus `checker_input`, nothing else."""
-    spec = case["checker_input"]
-    ref = spec["evidence"]["observed_effect"]
-    raw = record_bytes(ref["vector"])
+        raise FileNotFoundError(f"record {ref['vector']} is not in the installed corpus")
+    raw = published.read_bytes()
     digest = hashlib.sha256(raw).hexdigest()
     if digest != ref["sha256"]:
         raise ValueError(
             f"record {ref['vector']} hashes to {digest}, case pins {ref['sha256']}"
         )
-    ctx = spec["context"]
-    assessment: dict[str, Any] = {
-        "claim_type": CLAIM_TYPE,
-        "envelope": "envelope.json",
-        "observer_public_key": ctx["observer_public_key"],
-        "claim_ref": ctx["claim_ref"],
-        "property": {"name": spec["property"]["name"], "scope": spec["property"]["scope"]},
-    }
-    for key in CONTEXT_KEYS:
-        if ctx.get(key) is not None:
-            assessment[key] = ctx[key]
-    return {"case_id": case["id"], "envelope": raw, "assessment": assessment}
+    return raw
 
 
-def outcome(given: dict[str, Any]) -> dict[str, Any]:
-    """Run the verifier on one input and read its answer in the case's terms."""
-    raw = given["envelope"]
-    assessment = given["assessment"]
-    artifacts = {
-        "envelope.json": {
-            "path": "envelope.json",
-            "length": len(raw),
-            "sha256": hashlib.sha256(raw).hexdigest(),
-        }
-    }
+def request(case: dict[str, Any], path: str) -> dict[str, Any]:
+    """What the verifier is sent: the record's path and the question, nothing else."""
+    spec = case["checker_input"]
+    return {"record": path, "property": spec["property"], "context": spec["context"]}
+
+
+def ask(command: list[str], case: dict[str, Any]) -> dict[str, Any]:
+    """Run the verifier command on one case and return its JSON answer."""
     with tempfile.TemporaryDirectory() as tmp:
-        (Path(tmp) / "envelope.json").write_bytes(raw)
+        path = str(Path(tmp) / "record.json")
+        Path(path).write_bytes(record(case))
         try:
-            result = adjudicate(
-                {"schema_version": "probity-case/v1", "case_id": given["case_id"],
-                 "artifacts": artifacts},
-                {"schema_version": "probity-policy/v1",
-                 "assessments": {given["case_id"]: assessment}},
-                Path(tmp),
+            done = subprocess.run(
+                command,
+                input=json.dumps(request(case, path)),
+                capture_output=True,
+                text=True,
+                timeout=TIMEOUT,
+                check=False,
             )
-        except CaseError as exc:
-            text = str(exc)
-            prefix = next((p for p in FAILURES if text.startswith(p)), None)
-            if prefix is None:
-                raise ValueError(f"verifier refused the harness input: {text}") from exc
-            out: dict[str, Any] = {"verdict": None, "processing_failure": FAILURES[prefix]}
-            if FAILURES[prefix] == "MalformedEvidence":
-                out["codes"] = sorted(text[len(prefix):].split(","))
-            return out
-    scope = result.get("scope", {})
-    bound = {key: scope.get(key) for key in ("claim_ref", *CONTEXT_KEYS)}
-    asked = {key: assessment.get(key) for key in ("claim_ref", *CONTEXT_KEYS)}
-    if scope.get("property") != assessment["property"] or bound != asked:
-        raise ValueError("verifier result is not bound to the evaluated property and context")
-    checks = result.get("checks") or []
-    if len(checks) != 1:
-        raise ValueError(f"verifier returned {len(checks)} checks, expected one")
-    check = checks[0]
-    axis = "outcome" if "outcome" in check else "verdict"
-    if DECISION.get(check[axis]) != result.get("decision"):
-        raise ValueError(
-            f"verifier decision {result.get('decision')!r} does not follow from {check[axis]!r}"
-        )
-    return {axis: check[axis], "unmet_obligation": check["unmet_obligation"]}
+        except subprocess.TimeoutExpired as exc:
+            raise ValueError(f"verifier gave no answer within {TIMEOUT} s") from exc
+    if done.returncode != 0:
+        said = done.stderr.strip().splitlines()[-1:] or ["no message"]
+        raise ValueError(f"verifier exited {done.returncode}: {said[0]}")
+    try:
+        got = json.loads(done.stdout)
+    except ValueError as exc:
+        raise ValueError(f"verifier output is not one JSON object: {done.stdout[:200]!r}") from exc
+    if not isinstance(got, dict):
+        raise ValueError(f"verifier output is not one JSON object: {done.stdout[:200]!r}")
+    return got
 
 
 # Both case sets now read merged text, so both carry the same pin.
@@ -202,8 +154,8 @@ MEANING = {
     ),
     "ERROR": (
         "The case could not be graded: its record is missing, or the record's bytes "
-        "miss the digest the case pins, or the case is pinned to other text. No "
-        "verdict was reached."
+        "miss the digest the case pins, or the case is pinned to other text, or the "
+        "verifier exited non-zero or printed no JSON answer. No verdict was reached."
     ),
 }
 
@@ -212,8 +164,22 @@ def answer(got: dict[str, Any]) -> str:
     return str(got.get("verdict") or got.get("outcome") or got.get("processing_failure"))
 
 
+def verifier_line(command: list[str]) -> str:
+    if command == DEFAULT_VERIFIER:
+        return (
+            "- Verifier: the reference implementation, agent-evidence-verify "
+            f"{metadata.version('agent-evidence-verify')} through `reference_verifier.py`, "
+            "installed by hash"
+        )
+    return f"- Verifier: `{shlex.join(command)}`"
+
+
 def summary(
-    rows: list[dict[str, Any]], digest: str | None, problem: str | None, paper: str | None = None
+    rows: list[dict[str, Any]],
+    digest: str | None,
+    problem: str | None,
+    paper: str | None = None,
+    command: list[str] | None = None,
 ) -> str:
     good = sum(row["status"] == "ok" for row in rows)
     counts: dict[str, int] = {}
@@ -239,8 +205,7 @@ def summary(
             else f"section 7.4 {'in ' + os.path.basename(paper) if paper else 'in this checkout'} "
             "matches that digest"
         ),
-        f"- Verifier: agent-evidence-verify {metadata.version('agent-evidence-verify')}, "
-        f"claim type `{CLAIM_TYPE}`, installed by hash",
+        verifier_line(command or DEFAULT_VERIFIER),
         f"- Records: agent-evidence-vectors {metadata.version('agent-evidence-vectors')}, "
         "installed by hash; each case pins its record by SHA-256",
         "",
@@ -283,7 +248,13 @@ def main(argv: list[str] | None = None) -> int:
         "--text-digest", action="store_true", help="print the digest of 7.4 in this checkout"
     )
     parser.add_argument("--paper", metavar="FILE", help="read section 7.4 from FILE")
+    parser.add_argument(
+        "--verifier",
+        metavar="COMMAND",
+        help="the verifier command to grade (default: reference_verifier.py)",
+    )
     args = parser.parse_args(argv)
+    command = shlex.split(args.verifier) if args.verifier else DEFAULT_VERIFIER
     digest = paper_digest(args.paper)
     if args.text_digest:
         print(digest)
@@ -310,7 +281,7 @@ def main(argv: list[str] | None = None) -> int:
         rows.append(row)
         try:
             check_pin(case)
-            got = outcome(build_input(case))
+            got = ask(command, case)
         except (OSError, ValueError, KeyError) as exc:
             print(f"ERROR {row['id']}: {exc}")
             row.update(status="ERROR", got=str(exc))
@@ -330,7 +301,7 @@ def main(argv: list[str] | None = None) -> int:
         print(f"TEXT {problem}")
     if args.summary:
         with open(args.summary, "a", encoding="utf-8") as fh:
-            fh.write(summary(rows, digest, problem, args.paper))
+            fh.write(summary(rows, digest, problem, args.paper, command))
     return 1 if mismatches or problem else 0
 
 
