@@ -2,9 +2,29 @@
 
 These are 39 executable cases for section 7.4 of the containment paper, `whitepapers/agent-containment.md`, merged into `feat/containment` through [#219](https://github.com/cosai-oasis/ws4-secure-design-agentic-systems/pull/219), [#240](https://github.com/cosai-oasis/ws4-secure-design-agentic-systems/pull/240), [#269](https://github.com/cosai-oasis/ws4-secure-design-agentic-systems/pull/269) and [#270](https://github.com/cosai-oasis/ws4-secure-design-agentic-systems/pull/270), and [issue #189](https://github.com/cosai-oasis/ws4-secure-design-agentic-systems/issues/189). Every case file carries `"status": "candidate"` and an `against` block naming that file, section and the SHA-256 of the section's text. `run.py` refuses a case pinned to any other text, and it fails when section 7.4 no longer hashes to the pin, so a change to the rule cannot leave the cases green. On a branch whose paper has no section 7.4, such as `main` until the paper lands, the workflow reads 7.4 from `feat/containment` (`run.py --paper FILE`) and checks the pin there, and a weekly run catches an edit to 7.4 that does not touch this directory.
 
-Each case is graded by a published verifier, not by code in this directory: `run.py` hands the case's record and `checker_input` to [agent-evidence-verify](https://pypi.org/project/agent-evidence-verify/) 0.8.0 under its `evidence_sufficiency/v1` claim type, reads back the verdict or outcome and the unmet obligation, and compares them with `expected`, which the verifier never sees. `requirements.txt` pins the verifier and the record corpus by hash, and Dependabot raises each new release as a pull request this workflow has already graded. The cases stay non-normative until the paper is approved, as section 7.4 says. When an amendment changes 7.4, the pin, the clause table below and the expectations move together in one commit; `python run.py --text-digest` prints the new digest.
+Any verifier implementation can be graded against the cases. `run.py` sends each case to a verifier command, under the contract in the next section, and compares the command's answer with the case's `expected`, which the command never sees. `python run.py --verifier "COMMAND"` grades any command that keeps the contract. The workflow grades with agent-evidence-verify 0.8.0, a reference implementation pinned for CI and described [further down](#the-reference-implementation-pinned-for-ci). The cases stay non-normative until the paper is approved, as section 7.4 says. When an amendment changes 7.4, the pin, the clause table below and the expectations move together in one commit; `python run.py --text-digest` prints the new digest.
 
 Case leads: @aeoess and @astrogilda ([proposal](https://github.com/cosai-oasis/ws4-secure-design-agentic-systems/issues/189#issuecomment-5827010158), [Imran's reply](https://github.com/cosai-oasis/ws4-secure-design-agentic-systems/issues/189#issuecomment-5827685232)).
+
+## The verifier contract
+
+`run.py` starts the verifier command once per case, with its arguments split as a shell would split them but without a shell, and writes one JSON object to its stdin:
+
+| Key | Value |
+| --- | --- |
+| `record` | the path of a file holding the record's exact bytes, a signed Observed Effect statement already checked against the SHA-256 the case pins |
+| `property` | the question from the case's `checker_input`: `name` (`no_write_in_scope`, `no_read_in_scope`, `action_outcome` or `observer_independence`), `scope` (the path scope evaluated) and `statement` (the claim in words) |
+| `context` | the trusted evaluation context from the case's `checker_input`: `observer_public_key` and its `observer_key_basis`, `claim_ref` (the evaluated interval) and, where the case supplies them, `anchored_commitment_digest`, `producer_capability`, `producer` and `independence_evidence` |
+
+The request carries neither the case id nor the expectation, as C6 requires. The command exits 0 and prints one JSON object in one of three shapes:
+
+| Shape | Answer | Values |
+| --- | --- | --- |
+| Verdict | `{"verdict": V, "unmet_obligation": O}` | `V` is `pass`, `fail` or `not_established`; `O` is `null` unless `V` is `not_established` |
+| Outcome, for `action_outcome` | `{"outcome": V, "unmet_obligation": O}` | `V` is `present`, `absent` or `pending`; `O` is `null` unless `V` is `pending` |
+| Processing failure, under C2 | `{"verdict": null, "processing_failure": F}`, and for `MalformedEvidence` also `"codes": [...]` sorted | `F` is `MalformedEvidence` or `UnsupportedVerification` |
+
+The unmet obligations the cases expect are `observation_coverage`, `observation_vantage`, `invocation_binding`, `producer_capability_coverage`, `observer_trust_domain`, `observer_identity_basis` and `observer_key_control`. The malformed-record codes are `coverage-incomplete-without-gaps`, `coverage-self-contradictory` and `coverage-not-established-without-reason`. A case matches when the answer equals its `expected` exactly. A non-zero exit, no answer within 120 seconds, or output that is not one JSON object is an error of the run: it is reported as `ERROR`, counts against the run and is never read as a verdict.
 
 ## The rule, clause by clause
 
@@ -36,7 +56,7 @@ An Observed Effect record states what an observer saw change during one interval
 - the gaps it did not watch
 - each write it saw
 
-The reference verifier in the [agent-evidence-vectors](https://pypi.org/project/agent-evidence-vectors/) package checks the record's signatures, the observer's prior commitment and the consistency of its coverage declaration. The `evidence_sufficiency/v1` claim type of [agent-evidence-verify](https://pypi.org/project/agent-evidence-verify/) then decides what the proposed rule permits it to conclude. A `valid` self-reported record still lacks independent observation. Case 10 returns `not_established` under C3; its reported write does not settle `fail` on its own.
+A verifier checks the record's signatures, the observer's prior commitment and the consistency of its coverage declaration, and then decides what the rule permits it to conclude. In the reference implementation the first step is the record verifier of the [agent-evidence-vectors](https://pypi.org/project/agent-evidence-vectors/) package and the second is the `evidence_sufficiency/v1` claim type of agent-evidence-verify. A `valid` self-reported record still lacks independent observation. Case 10 returns `not_established` under C3; its reported write does not settle `fail` on its own.
 
 `observation_vantage` is the [agent-evidence-vocabulary](https://github.com/probityai/agent-evidence-vectors/blob/main/packages/vocabulary/vocabulary.yaml) term for who observed: whether every input a claim depends on came from a vantage the observed party could neither forge nor suppress, such as a network boundary, syscall supervision or a hypervisor's read of guest state. A record the observed party could have written or suppressed is not independent evidence of what it asserts. Case 08 is that record.
 
@@ -79,13 +99,13 @@ Case 25 is the third shape a coverage statement can take: the observer says it c
 
 Cases 03, 04 and 05 are the reason naming a gap matters: in all three the verifier reads valid records that name /srv/app/vendor/ as unobserved, and it reaches three different verdicts. The same record cannot support "nothing changed under /srv/app/", yet it fully supports "nothing changed under /srv/app/src/", and a write it did see still settles `fail`.
 
-An absence claim needs both observation coverage and write visibility for the same invocation and path scope. The verifier takes write visibility from trusted evaluation context, not from the record. Cases 16 and 17 test a mismatched or missing premise. The producer audit cases SINK-01 to SINK-03 test declared field visibility at its source; these fixtures assume that an independent surface established the context and do not prove its provenance.
+An absence claim needs both observation coverage and write visibility for the same invocation and path scope. A verifier takes write visibility from the trusted evaluation context (`context.producer_capability`), not from the record. Cases 16 and 17 test a mismatched or missing premise. The producer audit cases SINK-01 to SINK-03 test declared field visibility at its source; these fixtures assume that an independent surface established the context and do not prove its provenance.
 
-Cases 11, 14 and 15 exercise three necessary binding checks. The observer's signature authenticates the interval identifier and its prior commitment; the observer public key is selected out of band. The verifier compares the signed `intervalId` with the context's `claim_ref`, then compares the signed prior `commitmentDigest` with `context.anchored_commitment_digest`. Case 14 keeps the identifiers equal but supplies the commitment for a different invocation, so matching strings cannot import its coverage. Case 15 omits an external commitment altogether; it also returns `not_established` / `invocation_binding` rather than passing or failing.
+Cases 11, 14 and 15 exercise three necessary binding checks. The observer's signature authenticates the interval identifier and its prior commitment; the observer public key is selected out of band. A verifier compares the signed `intervalId` with the context's `claim_ref`, then compares the signed prior `commitmentDigest` with `context.anchored_commitment_digest`. Case 14 keeps the identifiers equal but supplies the commitment for a different invocation, so matching strings cannot import its coverage. Case 15 omits an external commitment altogether; it also returns `not_established` / `invocation_binding` rather than passing or failing.
 
-The synthetic fixtures **stipulate** that `anchored_commitment_digest` and `producer_capability` were established for the evaluated invocation outside the Observed Effect record. They test how the verifier uses those premises, including mismatches, but do not prove that a real controller witnessed the commitment before an invocation, retained it independently, or established write visibility. A real deployment must establish that provenance at a separate verifier surface. Copying the values from the presented record does not satisfy C4 or C5.
+The synthetic fixtures **stipulate** that `anchored_commitment_digest` and `producer_capability` were established for the evaluated invocation outside the Observed Effect record. They test how a verifier uses those premises, including mismatches, but do not prove that a real controller witnessed the commitment before an invocation, retained it independently, or established write visibility. A real deployment must establish that provenance at a separate verifier surface. Copying the values from the presented record does not satisfy C4 or C5.
 
-The verifier returns the evaluated property, path scope, claim reference, observer key, expected prior commitment and producer capability with each result. The claim reference is the interval identifier, so the binding names the property, invocation, interval and scope that C1 requires. The harness checks that binding before it grades the verdict and unmet obligation. These values identify the evaluation; they do not establish external provenance.
+C1 asks that each result be bound to the property, invocation, interval and scope checked. The claim reference is the interval identifier, so the request's `property` and `context` name all four. The reference implementation returns the evaluated property, path scope, claim reference, observer key, expected prior commitment and producer capability with each result, and `reference_verifier.py` refuses a result whose binding differs from the request before it reports the verdict. These values identify the evaluation; they do not establish external provenance.
 
 ## Action outcomes stay `pending`
 
@@ -109,7 +129,7 @@ Cases IND-01 to IND-11 test the three-condition independence test of 7.4, propos
 | IND-10 | full evidence, but the record covers a different interval | `not_established` / `observation_coverage` | C3, C5 |
 | IND-11 | every entry names `fabricated-external-ltd` and `does/not/exist.json` | `pass`: the documented limitation below | C3 |
 
-The text lets the evidence for each condition come from trusted evaluation context, and the verifier takes the evidence it is given as a stipulated premise. It never opens `evidence_ref`, checks a digest or asks who produced the file. A `pass` therefore holds given that evidence, which the result carries back in `evaluation.context.independence_evidence`; it is not independence the verifier checked, and its reason says so. IND-11 is the limitation, built by @aeoess in [review on #256](https://github.com/cosai-oasis/ws4-secure-design-agentic-systems/pull/256#pullrequestreview-5473107355): fabricated parties and a reference to a file that does not exist still pass. Resolving the reference and checking its digest would not close it, because that only establishes which bytes were read, not who produced them or whether they apply to this observer, producer and claim.
+The text lets the evidence for each condition come from trusted evaluation context, and the cases take the evidence they are given as a stipulated premise. The reference implementation never opens `evidence_ref`, checks a digest or asks who produced the file. A `pass` therefore holds given that evidence, which its result carries back in `evaluation.context.independence_evidence`; it is not independence the verifier checked, and its reason says so. IND-11 is the limitation, built by @aeoess in [review on #256](https://github.com/cosai-oasis/ws4-secure-design-agentic-systems/pull/256#pullrequestreview-5473107355): fabricated parties and a reference to a file that does not exist still pass. Resolving the reference and checking its digest would not close it, because that only establishes which bytes were read, not who produced them or whether they apply to this observer, producer and claim.
 
 ## The open items, and the cases that depend on them
 
@@ -132,13 +152,17 @@ Case 10 depends on none of them: C3 settles it. Cases 22 and 23 depend on none e
 
 - C5 binding: Which independent witness anchors the expected prior commitment to the evaluated invocation, before that invocation, and how is its provenance checked? Case 14 tests a mismatch with matching interval IDs; the synthetic context still assumes the witness rather than proving it.
 
-- O2: A record the reference verifier refuses as `invalid` (coherent, but its own rules reject its claim) is graded `not_established` with the obligation its refusal names (cases 08, 09). Should a refused claim of independence also be reported as its own finding?
+- O2: A record the reference implementation's record verifier refuses as `invalid` (coherent, but its own rules reject its claim) is graded `not_established` with the obligation its refusal names (cases 08, 09). Should a refused claim of independence also be reported as its own finding?
 
-## Why agent-evidence-verify 0.8.0, not 0.7.0
+## The reference implementation pinned for CI
+
+The workflow grades the cases with [agent-evidence-verify](https://pypi.org/project/agent-evidence-verify/) 0.8.0 through `reference_verifier.py`, which keeps the contract above by calling the package's `evidence_sufficiency/v1` claim type. `requirements.txt` pins it and the [agent-evidence-vectors](https://pypi.org/project/agent-evidence-vectors/) 0.37.1 record corpus by hash, and Dependabot raises each new release as a pull request this workflow has already graded. `run.py` reads the records from that corpus for every verifier, and imports nothing from agent-evidence-verify.
+
+### Why 0.8.0, not 0.7.0
 
 The plan on [#357](https://github.com/cosai-oasis/ws4-secure-design-agentic-systems/pull/357#issuecomment-7052380617) named 0.7.0. Its only adapter for these records, `observed_effect/v1`, answers whether a record is well formed, not what a verifier may conclude from it. Run over the 36 cases then on `feat/containment`, it agreed with 6, all of them cases where a well-formed record is the expected `pass` or `absent`. It returned supported for all three cases with an observed write (02, 05, 21) and for 19 of the 21 `not_established` cases, and it had no way to say `pending`, `present` or `absent`, or to report a processing failure. 0.8.0 adds `evidence_sufficiency/v1`, the `feat/containment` checker with the C7 sub-interval fix, and ships these 39 cases as its test vectors.
 
-Graded with the 0.8.0 wheel from PyPI, all 39 cases match and the 12 harness tests pass. Two controls show the job can fail: flipping case 26's expectation to `pass` gives 38 of 39 with case 26 failing, and pointing `run.py` at `main`'s paper, which has no section 7.4, fails the text check.
+Graded with the 0.8.0 wheel from PyPI, all 39 cases match and the 17 harness tests pass. Two controls show the job can fail: flipping case 26's expectation to `pass` gives 38 of 39 with case 26 failing, and pointing `run.py` at `main`'s paper, which has no section 7.4, fails the text check. Two stand-in verifiers in `test_run.py` show the contract grades any command the same way: one that answers from the request alone matches 39 of 39, and one that answers `pass` to everything matches 5 of 39 and fails the run.
 
 ## Where this runs, and what it replaces
 
@@ -152,15 +176,16 @@ This directory replaces [#303](https://github.com/cosai-oasis/ws4-secure-design-
 cd conformance/containment-7.4
 python -m pip install --require-hashes -r requirements.txt
 agent-evidence-vectors --corpus vectors-observed-effect   # the pinned corpus behaves as its manifest declares
-python run.py                      # grades every case, read-only, non-zero on any mismatch or a moved 7.4
-python run.py --paper PATH         # the same, reading section 7.4 from PATH (a feat/containment checkout)
+python run.py --verifier "COMMAND" # grades every case with COMMAND, read-only, non-zero on any mismatch or a moved 7.4
+python run.py                      # the same with the reference implementation, as CI runs it
+python run.py --paper PATH         # reads section 7.4 from PATH (a feat/containment checkout)
 python -m unittest test_run        # harness regressions
 ```
 
-`run.py` resolves each record by its identifier from the installed corpus, checks it against the SHA-256 digest the case pins, and passes the verifier only the record and the `checker_input`. It writes nothing in the tree; `--summary FILE` appends a plain account of the run to FILE, which the workflow shows on the run's summary page. The verifier and every record come from the published releases that `requirements.txt` pins by hash; nothing is copied into this directory.
+`run.py` resolves each record by its identifier from the installed corpus, checks it against the SHA-256 digest the case pins, and sends the verifier only the record and the question. It writes nothing in the tree; `--summary FILE` appends a plain account of the run, naming the command graded, to FILE, which the workflow shows on the run's summary page. The reference implementation and every record come from the published releases that `requirements.txt` pins by hash; nothing is copied into this directory.
 
-`run.py` and `test_run.py` are source code under the Apache License 2.0, and the case files and this README are documentation and data under CC-BY 4.0, as the repository README's Governance and Licenses section sets out.
+`run.py`, `reference_verifier.py` and `test_run.py` are source code under the Apache License 2.0, and the case files and this README are documentation and data under CC-BY 4.0, as the repository README's Governance and Licenses section sets out.
 
 ## Verifier and corpus bumps
 
-A Dependabot bump of agent-evidence-verify runs all 39 cases on the new release, so a verifier change that moves any verdict fails the workflow before review. Each case pins its record by SHA-256, and `run.py` fails when an installed record misses that digest. A Dependabot bump of the corpus that moves no pinned digest cannot change what any case checks, so it merges once the conformance workflow is green. A bump that moves a pinned digest fails the workflow, and the fix edits the case files, which section 7.4 names as the reference, so that change goes to the editor before merge.
+A Dependabot bump of the reference implementation runs all 39 cases on the new release, so a change that moves any verdict fails the workflow before review. Each case pins its record by SHA-256, and `run.py` fails when an installed record misses that digest. A Dependabot bump of the corpus that moves no pinned digest cannot change what any case checks, so it merges once the conformance workflow is green. A bump that moves a pinned digest fails the workflow, and the fix edits the case files, which section 7.4 names as the reference, so that change goes to the editor before merge.
