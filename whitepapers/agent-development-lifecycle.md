@@ -598,47 +598,32 @@ A reader who disagrees with a phase is invited to attack the assumption it deriv
 
 Participants in the lifecycle work from which this paper is drawn, listed alphabetically by surname. Credit here is for participation in the discussions and reviews that produced this paper.
 
-- Jamilu Abdullahi
 - Salim Afiune Maya
-- Sanjeev Agarwal
+- Sanjeev Agarwal, BIDODI InfoSec
 - Justin Albrethsen
 - Jennings Aske, SailPoint
 - Doyin Awofodu
 - Kevin Calloway
-- John Cavanaugh
-- Brett Connor, Cisco
 - Sankalp Gilda
 - Kathleen Goeschel, Red Hat
-- Yassine Ilmi
-- Jason Keirstead
 - Navneet Keshav, Lenovo
 - David LaBianca, Google
-- Valdez Ladd
 - Jeff Leva, AI Identity
-- Chooi Low
 - Victor Lu
 - Mike McPhee
-- Alan Messer
 - Dmytro Negodiuk, Negodiuk LLC
 - Nicolai Nielsen, Thomson Reuters
-- Karttik Panda
 - Swapnil Pawar, Apex Fintech Solutions
 - Tymofii Pidlisnyi, Agent Passport System
 - David Pierce
 - Susmitha Pillarisetty
-- Rithikha Rajamohan
+- Rithikha Rajamohan, EQTY Lab
 - J.R. Rao
-- Caroline Rocha
-- Daniel Rohrer, NVIDIA
 - Raymond Sheh
-- Xiaokui Shu
 - Imran Siddique, Microsoft
 - Kapil Singh
-- Akila Srinivasan
 - Bill Stout
 - Arthit Suriyawongkul, ADAPT Centre, Trinity College Dublin
-- Harish Thanneer
-- Sebastian Wu
 
 **Program management**
 
