@@ -158,6 +158,8 @@ An agent leaves residue that was never provisioned:
 - knowledge it consolidated into retrieval stores that other agents now read as authoritative
 - state written to shared registries, caches, or volumes that later runs read
 
+Conventional software writes records too, but its design says in advance what it writes and where. Those records are planned data, not residue. The agent decides at runtime what to keep and where to put it, so the design alone does not tell its owner what residue exists.
+
 Deleting the deployment retracts none of that residue. A kill switch does not retract it either. A kill switch halts the agent and revokes the authority the platform issued. It does not revoke what the agent created. An agent can still shape later behavior through what it left behind.
 
 **Consequence.** Retirement is a verified teardown with its own authorization and its own evidence, not an operational afterthought.
