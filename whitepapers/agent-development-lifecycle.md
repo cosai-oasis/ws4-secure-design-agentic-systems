@@ -629,7 +629,7 @@ Participants in the lifecycle work from which this paper is drawn, listed alphab
 - Kapil Singh
 - Akila Srinivasan
 - Bill Stout
-- Arthit Suriyawongkul
+- Arthit Suriyawongkul, ADAPT Centre, Trinity College Dublin
 - Harish Thanneer
 - Sebastian Wu
 
