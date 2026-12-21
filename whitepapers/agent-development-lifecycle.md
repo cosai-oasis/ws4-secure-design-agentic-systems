@@ -55,11 +55,11 @@ status: "Working draft, review changes applied"
 
 Secure development assumes five things that do not hold for an AI (artificial intelligence) agent:
 
-- Behavior is fixed when the artifact is built.
-- The reviewable artifact is the code.
-- Identity is a service account.
-- Testing approximates production behavior.
-- Retirement means deleting the deployment.
+1. Behavior is fixed when the artifact is built.
+2. The reviewable artifact is the code.
+3. Identity is a service account.
+4. Testing approximates production behavior.
+5. Retirement means deleting the deployment.
 
 [Section 1.1](#11-five-assumptions-secure-development-rests-on) states how each assumption fails. This paper defines an agent development lifecycle (ADLC) whose phases repair those failures. Each phase states which broken assumptions it repairs, what must be decided or verified, and the gate that must pass before the agent proceeds. The identities and access an agent holds change over time. Reviewing the harness, the software that runs the agent, is not enough. Sometimes an agent finds access on its own, as in the Hugging Face incident [^24]. [Section 3.2](#32-supply-chain) covers components the agent acquires at runtime.
 
