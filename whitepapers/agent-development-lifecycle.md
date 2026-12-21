@@ -47,7 +47,8 @@ status: "Working draft, review changes applied"
 - [8. References](#8-references)
 - [9. Contributors and acknowledgements](#9-contributors-and-acknowledgements)
 - [Appendix A. Gate summary](#appendix-a-gate-summary)
-- [Appendix B. CoSAI focus, AI usage guidelines, disclaimer, copyright](#appendix-b-cosai-focus-ai-usage-guidelines-disclaimer-copyright)
+- [Appendix B. Abbreviations](#appendix-b-abbreviations)
+- [Appendix C. CoSAI focus, AI usage guidelines, disclaimer, copyright](#appendix-c-cosai-focus-ai-usage-guidelines-disclaimer-copyright)
 
 ---
 
@@ -168,7 +169,7 @@ Deleting the deployment retracts none of that residue. A kill switch does not re
 
 Each framework below is sound on its own. Together they leave a gap. They divide the problem along lines that do not treat the agent as a subject that persists through time.
 
-Short names in the table: NIST (National Institute of Standards and Technology), SP (Special Publication), SSDF (Secure Software Development Framework), OWASP (Open Worldwide Application Security Project), SAMM (Software Assurance Maturity Model), LLM (large language model), CIS (Center for Internet Security), ISO/IEC (International Organization for Standardization and the International Electrotechnical Commission), IETF (Internet Engineering Task Force), RFC (Request for Comments), SPIFFE (Secure Production Identity Framework for Everyone), and JWT (JSON Web Token).
+[Appendix B](#appendix-b-abbreviations) expands the short names used in the table.
 
 | Framework | What it reaches | Where it stops for agents |
 |---|---|---|
@@ -653,7 +654,26 @@ Participants in the lifecycle work from which this paper is drawn, listed alphab
 
 ---
 
-## Appendix B. CoSAI focus, AI usage guidelines, disclaimer, copyright
+## Appendix B. Abbreviations
+
+| Short name | Meaning |
+|---|---|
+| CIS | Center for Internet Security |
+| IETF | Internet Engineering Task Force |
+| ISO/IEC | International Organization for Standardization and the International Electrotechnical Commission |
+| JWT | JSON Web Token |
+| LLM | Large language model |
+| NIST | National Institute of Standards and Technology |
+| OWASP | Open Worldwide Application Security Project |
+| RFC | Request for Comments |
+| SAMM | Software Assurance Maturity Model |
+| SP | Special Publication |
+| SPIFFE | Secure Production Identity Framework for Everyone |
+| SSDF | Secure Software Development Framework |
+
+---
+
+## Appendix C. CoSAI focus, AI usage guidelines, disclaimer, copyright
 
 ### CoSAI Focus
 
