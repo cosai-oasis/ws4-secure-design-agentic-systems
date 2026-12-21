@@ -1,9 +1,9 @@
 ---
 title: "Securing the Agent Development Lifecycle: Five Assumptions That No Longer Hold"
 author: "Workstream 4: Secure Design Patterns for Agentic Systems"
-date: 2026-12-08
-version: 0.4-draft
-status: "Working draft, review changes applied"
+date: 2026-12-20
+version: "1.0"
+status: "Final draft for TSC review. Not yet approved."
 ---
 
 # Securing the Agent Development Lifecycle: Five Assumptions That No Longer Hold
