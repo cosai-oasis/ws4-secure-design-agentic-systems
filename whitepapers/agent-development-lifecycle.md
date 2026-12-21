@@ -306,6 +306,7 @@ This phase establishes provenance and trust for each external component the agen
 - prompt templates
 - frameworks
 - retrieval sources
+- skills
 - any other agents it may consume
 
 Most of these components can carry or emit content the agent could treat as instructions. Examples are tool descriptions, retrieved content, and the outputs of other agents. For such a component, ask two questions. Is the component authentic? And how much authority may its content exert over the behavior of the agent under development?
