@@ -314,7 +314,7 @@ Every such external component must be inventoried with, at a minimum, an account
 
 Do three further things:
 
-- Verify each component's origin and integrity as far as the supplier allows, and record the evidence. If a component cannot be inspected, collect supplier-provided evidence, run the [platform verification](#23-the-agent-instance-is-the-unit-of-scope) in section 2.3, and record the inspection gap at the gate.
+- Verify each component's origin and integrity as far as the supplier allows, and record the evidence. If a component cannot be inspected, collect supplier-provided evidence, apply the graded platform verification at the end of [section 2.3](#23-the-agent-instance-is-the-unit-of-scope), and record the inspection gap at the gate.
 - Assign each component a trust tier. A named owner assigns the tier and states what authority the component's content may influence. If provenance could not be verified, the tier reflects that. Re-evaluate the tier when the supplier, the version, or the evidence changes.
 - Test each component's behavior for this application, and record the results. The results feed the behavioral baseline recorded at [admission](#34-admission-and-deployment). A component's suitability is a question about this use, not a general property of the component.
 
