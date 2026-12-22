@@ -523,6 +523,7 @@ def commit_database_transaction(transaction_id: str) -> CommitResult:
 - **Summary and payload mismatch.** The human approves a summary, description or draft, while the call that is dispatched carries different parameters or a different target.
 - **Broad or reusable approvals.** One approval, a session-wide "allow", or a "temporary permission" covers several calls or a class of calls the human did not see one by one.
 - **Stale approval.** The approval was valid when given, but before dispatch it expired, the approver withdrew it, or the authority it relied on was revoked, and the tool still dispatches on it. Re-check the approval at dispatch, not only when it was given.
+- **Changed external preconditions.** The approval is still valid (not expired, withdrawn or revoked) and the call is unchanged, but a policy condition outside the approval changed between approval and dispatch, for example a recipient unsubscribed or a health check failed. Re-check the applicable policy conditions at dispatch, even when the approval and the call are both unchanged.
 - **Silent retry after an unknown outcome.** A timed-out call is retried on the same approval, which can run the action twice.
 - **Delegation treated as approval.** A valid delegation chain shows that an agent was authorized to act. It does not show that a human approved this final action.
 
