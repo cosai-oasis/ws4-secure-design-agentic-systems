@@ -484,6 +484,67 @@ def commit_database_transaction(transaction_id: str) -> CommitResult:
 
 > **Note:** Audit logs should use a structured, machine-readable format (e.g., OpenTelemetry) to enable automated analysis, anomaly detection, and integration with existing observability infrastructure.
 
+#### Pattern 2: Action-bound one-time approval
+
+> Proposed under [#405](https://github.com/cosai-oasis/ws4-secure-design-agentic-systems/issues/405) (scope; follows [#401](https://github.com/cosai-oasis/ws4-secure-design-agentic-systems/issues/401)). Draft for review. Not an adopted CoSAI position.
+
+**The control.** For an irreversible or high-impact tool call, bind the human approval to the exact final invocation the human was shown, let that approval be used once, and consume it when that one call is dispatched. Keep a durable record of the approval and of its consumption, so that afterwards anyone can check which approval allowed which call.
+
+**Scope of use.** Apply this pattern to irreversible or high-impact actions only, such as the commit tools in Pattern 1 (`send_email()`, `commit_file_changes()`, `execute_payment()`). Requiring a fresh, bound approval for every low-risk call leads to approval fatigue, and fatigued approvers stop reading what they approve.
+
+**Why plain confirmation is not enough.** Pattern 1 already asks `send_email_draft(draft_id)` to check `draft.user_approved`, and the Level 2 row of the autonomy table says "Human approves. Agent gets temporary permission to execute." Neither says what the approval is bound to, how many times it can be used, or what record it leaves. So:
+
+- an approval given for one draft can be spent after the draft was edited;
+- a "temporary permission" can cover more calls, or different calls, than the human saw;
+- a retried or concurrent call can spend the same approval twice;
+- afterwards, no one can check which approval allowed which call.
+
+| | Plain confirmation (as in Pattern 1 today) | Action-bound one-time approval |
+|---|---|---|
+| What the human agrees to | A step ("send this draft") | One exact final call: this tool, these parameters, this target |
+| If the call changes after approval | The confirmation still passes | The approval no longer matches and the call is refused |
+| How many times it can be used | Not stated | Once; consumed when the call is dispatched |
+| Retries and concurrent calls | May pass on the same confirmation | Only one dispatch can consume the approval |
+| Outcome unknown (timeout, lost response) | Often retried automatically | Counts as used; a retry needs a fresh approval |
+| Record afterwards | That a confirmation happened | Which approval allowed which call, and when it was consumed |
+
+**How it works, in outline.** The pattern says what must hold at the tool boundary. It does not say how a tool carries or stores the approval.
+
+1. **Show the final call.** The human sees the call as it will be dispatched: the tool, its effective parameters and its target.
+2. **Bind.** The approval is tied to that exact call. Any change to the tool, the parameters or the target after approval means the approval no longer applies.
+3. **Consume once, at dispatch.** When the approved call is dispatched, the approval is consumed in one indivisible step, before any side effect, so that two concurrent calls or retries cannot both pass on it.
+4. **Unknown means used.** If the outcome of a dispatch cannot be established, the approval counts as used.
+5. **Record.** The record keeps the approval, the call it was bound to, and its consumption, and separates "admitted" from "dispatched": a record that a call was admitted is not a record that it was dispatched.
+
+**Anti-patterns**
+
+- **Checked but not atomically consumed.** The approval is validated and then marked as used in a separate step, so two concurrent retries can both pass. Consume it in one conditional update before any side effect.
+- **No use-by.** An approval with no short expiry can be spent long after the context it was given in.
+- **Summary and payload mismatch.** The human approves a summary, description or draft, while the call that is dispatched carries different parameters or a different target.
+- **Broad or reusable approvals.** One approval, a session-wide "allow", or a "temporary permission" covers several calls or a class of calls the human did not see one by one.
+- **Stale approval.** The approval was valid when given, but before dispatch it expired, the approver withdrew it, or the authority it relied on was revoked, and the tool still dispatches on it. Re-check the approval at dispatch, not only when it was given.
+- **Changed external preconditions.** The approval is still valid (not expired, withdrawn or revoked) and the call is unchanged, but a policy condition outside the approval changed between approval and dispatch, for example a recipient unsubscribed or a health check failed. Re-check the applicable policy conditions at dispatch, even when the approval and the call are both unchanged.
+- **Silent retry after an unknown outcome.** A timed-out call is retried on the same approval, which can run the action twice.
+- **Delegation treated as approval.** A valid delegation chain shows that an agent was authorized to act. It does not show that a human approved this final action.
+
+**Limit: a single host as the only dispatcher.** If the host that dispatches the call is also the only place that records it, it cannot prove that nothing was dispatched. A timeout therefore ends as the approval being used, not as the approval being unused. The way forward is a fresh human decision that opens a new attempt, made with the earlier unknown attempt visible in the record, so that a possible double execution is a choice the human sees and not a silent retry.
+
+**Relationship to existing standards**
+
+This entry does not define a protocol. It gives tool authors one check to apply, whatever carries the approval.
+
+Existing work already covers most of the parts. OpenID CIBA with RFC 9396 carries a typed, decoupled approval. MCP Multi Round-Trip Requests puts single use on the server ("MUST enforce that invariant server-side"). The SEP-2848 draft specifies call binding, at-most-once execution and an outcome-unknown state for MCP `tools/call`. In payments, Delegated Regulation (EU) 2018/389 requires the authentication code to be "specific to the amount of the payment transaction and the payee" and invalidated by "any change to the amount or the payee" (Art. 5(1)), and "only accepted once" (Art. 4(1)). W3C Secure Payment Confirmation (§9.1) has the relying party verify that the signed total, payee and instrument match what was displayed. RFC 9421 with an RFC 9530 Content-Digest can bind a request body, and the Idempotency-Key draft (-09) lets a resource detect a repeated request.
+
+| Condition | Closest existing text |
+|---|---|
+| 1. Approval matches the exact final call shown | RTS 2018/389 Art. 5(1), SPC §9.1 (payment fields only); SEP-2848 (MCP) |
+| 2. Consumed once, when that call is dispatched | RTS Art. 4(1) (once, at acceptance); MRTR; SEP-2848 |
+| 3. Unknown outcome counts as used | SEP-2848 only |
+
+The entry carries this dynamic-linking idea from payments to general tool calls: the binding covers the full final call, the approval is consumed at dispatch rather than at token issue, and an unknown outcome counts as used. This is at-most-once per approval, not exactly-once. It is meant to complement these specifications, not replace them.
+
+**Out of scope for this entry.** As agreed in #405, this entry defines no wire format, requires no canonicalization, adds no OCSF appendix, carries no normative requirement list, and gives no protocol or security proof.
+
 ### 5. Ensure Tool Provenance and Supply Chain Security
 
 #### Principle
